@@ -1,0 +1,57 @@
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -14,7 +14,7 @@
+     ],
+     "./helpers": {
+       "import": "./helpers/helpers.mjs",
+-      "require": "./helpers/index.js"
++      "require": "./helpers/index.cjs"
+     },
+     "./browser": {
+       "import": "./browser.mjs",
+@@ -23,9 +23,9 @@
+     "./yargs": [
+       {
+         "import": "./yargs.mjs",
+-        "require": "./yargs"
++        "require": "./yargs.cjs"
+       },
+-      "./yargs"
++      "./yargs.cjs"
+     ]
+   },
+   "type": "module",
+diff --git a/yargs.cjs b/yargs.cjs
+new file mode 100644
+--- /dev/null
++++ b/yargs.cjs
+@@ -0,0 +1,9 @@
++// TODO: consolidate on using a helpers file at some point in the future, which
++// is the approach currently used to export Parser and applyExtends for ESM:
++const {applyExtends, cjsPlatformShim, Parser, Yargs, processArgv} = require('./build/index.cjs')
++Yargs.applyExtends = (config, cwd, mergeExtends) => {
++  return applyExtends(config, cwd, mergeExtends, cjsPlatformShim)
++}
++Yargs.hideBin = processArgv.hideBin
++Yargs.Parser = Parser
++module.exports = Yargs
+diff --git a/helpers/index.cjs b/helpers/index.cjs
+new file mode 100644
+--- /dev/null
++++ b/helpers/index.cjs
+@@ -0,0 +1,14 @@
++const {
++  applyExtends,
++  cjsPlatformShim,
++  Parser,
++  processArgv,
++} = require('../build/index.cjs');
++
++module.exports = {
++  applyExtends: (config, cwd, mergeExtends) => {
++    return applyExtends(config, cwd, mergeExtends, cjsPlatformShim);
++  },
++  hideBin: processArgv.hideBin,
++  Parser,
++};

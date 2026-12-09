@@ -16891,7 +16891,6 @@ __metadata:
     setup: "npm:^0.0.3"
     tailwindcss: "npm:^4.3.5"
     ui: "npm:^0.2.5"
-    yarn: "npm:^1.22.22"
   languageName: unknown
   linkType: soft
 
@@ -19366,7 +19365,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yargs@npm:17.7.2, yargs@npm:^17.0.0, yargs@npm:^17.3.1, yargs@npm:^17.7.2":
+"yargs@npm:17.7.2":
   version: 17.7.2
   resolution: "yargs@npm:17.7.2"
   dependencies:
@@ -19400,13 +19399,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yarn@npm:^1.22.22":
-  version: 1.22.22
-  resolution: "yarn@npm:1.22.22"
-  bin:
-    yarn: bin/yarn.js
-    yarnpkg: bin/yarn.js
-  checksum: 10c0/8c77198c93d7542e7f4e131c63b66de357b7076ecfbcfe709ec0d674115c2dd9edaa45196e5510e6e9366d368707a802579e3402071002e1c9d9a99d491478de
+"yargs@patch:yargs@npm%3A17.7.2#~/.yarn/patches/yargs-npm-17.7.2-80b62638e1.patch":
+  version: 17.7.2
+  resolution: "yargs@patch:yargs@npm%3A17.7.2#~/.yarn/patches/yargs-npm-17.7.2-80b62638e1.patch::version=17.7.2&hash=42f933"
+  dependencies:
+    cliui: "npm:^8.0.1"
+    escalade: "npm:^3.1.1"
+    get-caller-file: "npm:^2.0.5"
+    require-directory: "npm:^2.1.1"
+    string-width: "npm:^4.2.3"
+    y18n: "npm:^5.0.5"
+    yargs-parser: "npm:^21.1.1"
+  checksum: 10c0/41fbbf6c10651da12827ed76afce5e358b1da706ac9dea7406845a255154d85fcb4f9054d05f6efd1f065b8af1f3b8b132b415a1bcfa232c763bc7720893a5e7
   languageName: node
   linkType: hard
 
