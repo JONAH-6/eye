@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// Eye marketplace rules.
+// The admin email below MUST match ADMIN_EMAILS in web/src/config.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'maziemeka6@gmail.com';
+    }
+
+    // Courses: only signed-in users can browse, ONLY the admin can edit.
+    match /courses/{courseId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Orders: a buyer can create their own order and read their own history.
+    // The admin can read/manage every order.
+    match /orders/{orderId} {
+      allow read: if isSignedIn()
+        && (isAdmin() || resource.data.uid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.status == 'successful';
+
+      allow update, delete: if isAdmin();
+    }
+
+    // Site settings (wallpaper, branding). Public read, admin-only write.
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // User profiles (login date, online heartbeat).
+    // Users can read/update their own doc; the admin can read everyone.
+    match /users/{uid} {
+      allow read: if isSignedIn()
+        && (request.auth.uid == uid || isAdmin());
+
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && (
+          !('isBlocked' in request.resource.data)
+          || request.resource.data.isBlocked == false
+        );
+
+      allow update: if isSignedIn()
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == uid
+            && (
+              !('isBlocked' in request.resource.data)
+              || request.resource.data.isBlocked == resource.data.isBlocked
+            )
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // Help requests: any signed-in user can send one; only the admin can
+    // read, resolve or delete them.
+    match /help_requests/{requestId} {
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == 'pending';
+
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
