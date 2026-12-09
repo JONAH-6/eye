@@ -395,7 +395,7 @@ const Marketplace = () => {
   }, [courses, queryText, sort, chip])
 
   const trendingCourses = visibleCourses.filter((c) => c.isTrending === true)
-  const regularCourses = visibleCourses.filter((c) => c.isTrending !== true)
+  const regularCourses = visibleCourses
 
   const activity = useMemo(() => {
     if (!courses.length) return []

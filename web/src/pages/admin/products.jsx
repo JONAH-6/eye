@@ -46,6 +46,7 @@ const Products = () => {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(1)
+  const [showForm, setShowForm] = useState(false)
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -131,7 +132,7 @@ const Products = () => {
       })
       setForm(emptyForm)
       setImageFields(emptyImages)
-      flash('Product published successfully.')
+      flash('Product published. You can add another right away.')
     } catch (error) {
       console.error(error)
       flash('Could not add product: ' + error.message)
@@ -179,17 +180,42 @@ const Products = () => {
           <h1>Products</h1>
           <p>Add, search and manage every course in your catalog.</p>
         </div>
+        <div className="adm-page-actions">
+          <button
+            type="button"
+            className="adm-btn"
+            onClick={() => setShowForm(true)}
+          >
+            + Add product
+          </button>
+        </div>
       </div>
 
       {note && <div className="adm-note">{note}</div>}
 
-      <div className="adm-split">
-        <section className="adm-card">
-          <div className="adm-card-head">
-            <h2>Add product</h2>
-          </div>
+      {showForm && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setShowForm(false)}
+        >
+          <div
+            className="modal admin-product-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="adm-card-head">
+              <h2>Add product</h2>
+              <button
+                type="button"
+                className="mini-btn"
+                onClick={() => setShowForm(false)}
+              >
+                Close
+              </button>
+            </div>
 
-          <form className="course-form" onSubmit={handleAddCourse}>
+            {note && <div className="adm-note">{note}</div>}
+
+            <form className="course-form" onSubmit={handleAddCourse}>
             <label>Course title</label>
             <input
               type="text"
@@ -297,9 +323,11 @@ const Products = () => {
               {saving ? 'Publishing…' : 'Publish product'}
             </button>
           </form>
-        </section>
+          </div>
+        </div>
+      )}
 
-        <section className="adm-card">
+      <section className="adm-card adm-catalog-card">
           <div className="adm-card-head">
             <h2>Catalog</h2>
             <span className="adm-muted">{filtered.length} found</span>
@@ -388,8 +416,16 @@ const Products = () => {
             totalPages={paged.totalPages}
             onPage={setPage}
           />
-        </section>
-      </div>
+      </section>
+
+      <button
+        type="button"
+        className="adm-fab"
+        onClick={() => setShowForm(true)}
+        aria-label="Add product"
+      >
+        + Add product
+      </button>
     </>
   )
 }
