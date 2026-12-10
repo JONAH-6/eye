@@ -57,10 +57,8 @@ service cloud.firestore {
           isAdmin()
           || (
             request.auth.uid == uid
-            && (
-              !('isBlocked' in request.resource.data)
-              || request.resource.data.isBlocked == resource.data.isBlocked
-            )
+            && request.resource.data.get('isBlocked', false)
+              == resource.data.get('isBlocked', false)
           )
         );
 

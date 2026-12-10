@@ -30,6 +30,7 @@ export const AuthProvider = ({ children }) => {
   const profileUnsubRef = useRef(null)
   const heartbeatRef = useRef(null)
   const activeUidRef = useRef(null)
+  const activeUserRef = useRef(null)
 
   // On mount: watch auth state.
   // IMPORTANT: flip `loading` off as soon as auth is known. The Firestore
@@ -42,20 +43,27 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    const markActive = (uid) => {
+    const markActive = (uid, account) => {
       if (!uid) return
-      setDoc(
-        doc(db, 'users', uid),
-        { isOnline: true, lastActive: serverTimestamp() },
-        { merge: true }
-      ).catch(() => {})
+      const payload = { isOnline: true, lastActive: serverTimestamp() }
+      if (account) {
+        payload.uid = uid
+        payload.email = account.email ?? null
+        payload.displayName = account.displayName ?? null
+        payload.photoURL = account.photoURL ?? null
+      }
+      setDoc(doc(db, 'users', uid), payload, { merge: true }).catch(() => {})
     }
 
-    const startHeartbeat = (uid) => {
+    const startHeartbeat = (uid, account) => {
       stopHeartbeat()
       activeUidRef.current = uid
-      markActive(uid)
-      heartbeatRef.current = setInterval(() => markActive(uid), HEARTBEAT_MS)
+      activeUserRef.current = account
+      markActive(uid, account)
+      heartbeatRef.current = setInterval(
+        () => markActive(activeUidRef.current, activeUserRef.current),
+        HEARTBEAT_MS
+      )
     }
 
     const handleVisibility = () => {
@@ -64,7 +72,7 @@ export const AuthProvider = ({ children }) => {
         document.visibilityState === 'visible' &&
         activeUidRef.current
       ) {
-        markActive(activeUidRef.current)
+        markActive(activeUidRef.current, activeUserRef.current)
       }
     }
 
@@ -103,9 +111,20 @@ export const AuthProvider = ({ children }) => {
       }
 
       const ref = doc(db, 'users', u.uid)
-      startHeartbeat(u.uid)
+      startHeartbeat(u.uid, u)
 
-      // Background sync — does not block rendering.
+      // Keep the profile live (presence + admin block state).
+      profileUnsubRef.current = onSnapshot(
+        ref,
+        (snap) => {
+          if (snap.exists()) {
+            setProfile({ id: snap.id, ...snap.data() })
+          }
+        },
+        (error) => console.error('Failed to watch user profile:', error)
+      )
+
+      // Background sync: fill in identity and join date without blocking the UI.
       ;(async () => {
         try {
           const existing = await getDoc(ref)
@@ -113,39 +132,33 @@ export const AuthProvider = ({ children }) => {
 
           const next = {
             uid: u.uid,
-            email: u.email,
-            displayName: u.displayName,
-            photoURL: u.photoURL,
+            email: u.email ?? null,
+            displayName: u.displayName ?? null,
+            photoURL: u.photoURL ?? null,
             isOnline: true,
             lastLogin: serverTimestamp(),
             lastActive: serverTimestamp(),
           }
 
-          if (!data) {
-            next.isBlocked = false
-            next.joinedAt = serverTimestamp()
-          } else if (!data.joinedAt) {
+          if (!data || !data.joinedAt) {
             next.joinedAt = serverTimestamp()
           }
 
           await setDoc(ref, next, { merge: true })
-
-          // watch profile (isBlocked live + presence)
-          profileUnsubRef.current = onSnapshot(ref, (snap) => {
-            if (snap.exists()) {
-              setProfile({ id: snap.id, ...snap.data() })
-            }
-          })
         } catch (error) {
-          console.error('Failed to load user profile:', error)
-          // auth still works even if Firestore fails
-          setProfile({
-            uid: u.uid,
-            email: u.email,
-            displayName: u.displayName,
-            photoURL: u.photoURL,
-            isBlocked: false,
-          })
+          console.error('Failed to save user profile:', error)
+          // Auth still works even if Firestore is unavailable; the heartbeat
+          // retries the identity fields on its next tick.
+          setProfile((current) =>
+            current ?? {
+              id: u.uid,
+              uid: u.uid,
+              email: u.email,
+              displayName: u.displayName,
+              photoURL: u.photoURL,
+              isBlocked: false,
+            }
+          )
         }
       })()
     })
@@ -160,6 +173,8 @@ export const AuthProvider = ({ children }) => {
         window.removeEventListener('pagehide', handlePageHide)
       }
       if (profileUnsubRef.current) profileUnsubRef.current()
+      activeUidRef.current = null
+      activeUserRef.current = null
     }
   }, [])
 
@@ -168,7 +183,30 @@ export const AuthProvider = ({ children }) => {
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider()
-    await signInWithPopup(auth, provider)
+    const credential = await signInWithPopup(auth, provider)
+    const account = credential.user
+
+    if (account) {
+      try {
+        await setDoc(
+          doc(db, 'users', account.uid),
+          {
+            uid: account.uid,
+            email: account.email ?? null,
+            displayName: account.displayName ?? null,
+            photoURL: account.photoURL ?? null,
+            isOnline: true,
+            lastLogin: serverTimestamp(),
+            lastActive: serverTimestamp(),
+          },
+          { merge: true }
+        )
+      } catch (error) {
+        console.error('Failed to save signed-in user:', error)
+      }
+    }
+
+    return credential
   }
 
   const logout = async () => {

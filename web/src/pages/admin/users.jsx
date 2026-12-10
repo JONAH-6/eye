@@ -18,6 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const Users = () => {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [now, setNow] = useState(Date.now())
@@ -32,10 +33,16 @@ const Users = () => {
       collection(db, 'users'),
       (snap) => {
         setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setError('')
         setLoading(false)
       },
-      (error) => {
-        console.error('Failed to load users:', error)
+      (snapshotError) => {
+        console.error('Failed to load users:', snapshotError)
+        setError(
+          snapshotError?.code === 'permission-denied'
+            ? 'Permission denied. Publish firestore.rules in Firebase Console → Firestore → Rules.'
+            : snapshotError?.message || 'Could not load customers.'
+        )
         setLoading(false)
       }
     )
@@ -48,11 +55,13 @@ const Users = () => {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
-    const sorted = [...users].sort((a, b) => {
-      const at = a.lastActive?.toMillis?.() ?? a.lastLogin?.toMillis?.() ?? 0
-      const bt = b.lastActive?.toMillis?.() ?? b.lastLogin?.toMillis?.() ?? 0
-      return bt - at
-    })
+    const stamp = (entry) =>
+      entry.lastActive?.toMillis?.() ??
+      entry.lastLogin?.toMillis?.() ??
+      entry.joinedAt?.toMillis?.() ??
+      entry.createdAt?.toMillis?.() ??
+      0
+    const sorted = [...users].sort((a, b) => stamp(b) - stamp(a))
     if (!term) return sorted
     return sorted.filter((entry) =>
       [entry.email, entry.displayName]
@@ -123,10 +132,16 @@ const Users = () => {
           </label>
         </div>
 
+        {error && paged.total > 0 && (
+          <p className="adm-empty">{error}</p>
+        )}
+
         {loading ? (
           <p className="adm-empty">Loading customers…</p>
         ) : paged.total === 0 ? (
-          <p className="adm-empty">No customers match this search yet.</p>
+          <p className="adm-empty">
+            {error || 'No customers match this search yet.'}
+          </p>
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table">
