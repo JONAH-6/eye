@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useNavigate } from 'react-router-dom'
 
-import AppBackground from '../components/AppBackground'
 import PageTransition from '../components/PageTransition'
-import { PLATFORM_NAME, PLATFORM_TAGLINE } from '../config'
+import { PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
-import useWallpaper from '../lib/useWallpaper'
 
 const clips = (folder) =>
   Array.from({ length: 5 }, (_, index) => `/videos/${folder}/${index + 1}.mp4`)
@@ -14,22 +12,22 @@ const clips = (folder) =>
 const videoCategories = [
   {
     key: 'celebrity',
-    title: 'Celebrity AI Animation',
+    title: 'Celebrity',
     videos: clips('celebrity'),
   },
   {
     key: 'movie',
-    title: 'Movie AI Animation',
+    title: 'Movie',
     videos: clips('movie'),
   },
   {
     key: 'comedy',
-    title: 'Comedy AI Animation',
+    title: 'Comedy',
     videos: clips('comedy'),
   },
   {
     key: 'sad-story',
-    title: 'Sad Story AI Animation',
+    title: 'Sad Story',
     videos: clips('sad-story'),
   },
 ]
@@ -102,7 +100,6 @@ const LoopVideo = ({ src, label, onLearn }) => {
 const Login = () => {
   const { user, signInWithGoogle, loading } = useAuth()
   const navigate = useNavigate()
-  const wallpaper = useWallpaper()
 
   useEffect(() => {
     if (!loading && user) navigate('/', { replace: true })
@@ -115,8 +112,6 @@ const Login = () => {
   return (
     <PageTransition>
       <div className="welcome" id="top">
-        <AppBackground url={wallpaper} />
-
         <header className="welcome-nav">
           <div className="welcome-container welcome-nav-inner">
             <a className="brand welcome-brand" href="#top">
@@ -127,7 +122,7 @@ const Login = () => {
             </a>
 
             <nav className="welcome-links" aria-label="Welcome">
-              <a href="#magic">Magic</a>
+              <a href="#showcase">Showcase</a>
             </nav>
 
             <button
@@ -143,14 +138,27 @@ const Login = () => {
 
         <main className="welcome-main">
           <section className="welcome-hero">
+            <div className="welcome-hero-scene" aria-hidden="true">
+              <span className="hero-glow" />
+              <span className="hero-ring hero-ring--a" />
+              <span className="hero-ring hero-ring--b" />
+              <span className="hero-ring hero-ring--c" />
+              <span className="hero-panel hero-panel--a" />
+              <span className="hero-panel hero-panel--b" />
+              <span className="hero-panel hero-panel--c" />
+              <span className="hero-panel hero-panel--d" />
+              <span className="hero-grid" />
+            </div>
+            <span className="welcome-hero-scrim" aria-hidden="true" />
             <div className="welcome-container welcome-hero-inner">
-              <span className="welcome-eyebrow">AI animation, curated</span>
-              <h1>Welcome to {PLATFORM_NAME}</h1>
-              <p className="welcome-tagline">{PLATFORM_TAGLINE}</p>
+              <span className="welcome-eyebrow">AI animation school</span>
+              <h1>Learn AI animation, frame by frame.</h1>
+              <p className="welcome-tagline">
+                Short courses. Real workflows. Your own pace.
+              </p>
               <p className="welcome-lead">
-                Focused, high-quality AI animation without the noise. Watch
-                handpicked loops in every style, then learn how to make your
-                own at your own pace.
+                Watch sample loops in every style, then learn how they are
+                made. Buy once and keep access.
               </p>
 
               <div className="welcome-cta">
@@ -166,35 +174,35 @@ const Login = () => {
                   />
                   Start learning
                 </button>
-                <a className="welcome-ghost" href="#magic">
-                  Watch the magic
+                <a className="welcome-ghost" href="#showcase">
+                  Browse the reels
                 </a>
               </div>
 
               <p className="welcome-note">
-                Sign in to browse and buy premium courses.
+                Sign in with Google to buy and keep courses.
               </p>
 
               <div className="welcome-trust">
-                <span>Secure Google sign-in</span>
-                <span>Instant access</span>
-                <span>Learn at your pace</span>
+                <span>Google sign-in</span>
+                <span>One-time purchase</span>
+                <span>Lifetime access</span>
               </div>
             </div>
           </section>
 
           <section
             className="magic"
-            id="magic"
+            id="showcase"
             onContextMenu={(event) => event.preventDefault()}
           >
             <div className="welcome-container">
               <div className="welcome-section-head magic-head">
-                <span className="welcome-eyebrow">The showcase</span>
-                <h2>AI animation, on loop</h2>
+                <span className="welcome-eyebrow">Sample reels</span>
+                <h2>See the style before you start.</h2>
                 <p>
-                  Twenty-second silent loops in every style — playing
-                  continuously so you can feel the vibe before you sign in.
+                  Short silent loops from each track. Watch a few, then pick
+                  your course.
                 </p>
               </div>
 
@@ -223,8 +231,8 @@ const Login = () => {
 
           <section className="welcome-final">
             <div className="welcome-container welcome-final-inner">
-              <h2>Start learning today</h2>
-              <p>One Google sign-in and you are in.</p>
+              <h2>Ready when you are.</h2>
+              <p>Sign in with Google. Your courses stay in your library.</p>
               <button
                 type="button"
                 className="google-btn"
