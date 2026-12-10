@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useNavigate } from 'react-router-dom'
 
@@ -8,87 +8,96 @@ import { PLATFORM_NAME, PLATFORM_TAGLINE } from '../config'
 import { useAuth } from '../context/authcontext'
 import useWallpaper from '../lib/useWallpaper'
 
-const FAQs = [
+const clips = (folder) =>
+  Array.from({ length: 5 }, (_, index) => `/videos/${folder}/${index + 1}.mp4`)
+
+const videoCategories = [
   {
-    q: 'What is Eye?',
-    a: 'Eye is a curated marketplace for premium video courses. Every title is handpicked, so you spend less time searching and more time learning.',
+    key: 'celebrity',
+    title: 'Celebrity AI Animation',
+    videos: clips('celebrity'),
   },
   {
-    q: 'Do I need an account?',
-    a: 'Yes. Sign in with Google to browse the catalog and keep your purchases in sync across every device.',
+    key: 'movie',
+    title: 'Movie AI Animation',
+    videos: clips('movie'),
   },
   {
-    q: 'How do I buy a course?',
-    a: 'Open any course, tap Buy, and finish the secure checkout. Your purchase is saved to your History right away.',
+    key: 'comedy',
+    title: 'Comedy AI Animation',
+    videos: clips('comedy'),
   },
   {
-    q: 'Can I watch a course again later?',
-    a: 'Anytime. Every course you buy stays in your History, ready to replay whenever you want.',
+    key: 'sad-story',
+    title: 'Sad Story AI Animation',
+    videos: clips('sad-story'),
   },
 ]
 
-const features = [
-  {
-    title: 'Handpicked courses',
-    text: 'Every title is chosen for quality and clarity. No filler, no endless scrolling — just lessons worth your time.',
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
+const LoopVideo = ({ src, label, onLearn }) => {
+  const videoRef = useRef(null)
+  const [missing, setMissing] = useState(false)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return undefined
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            video.play().catch(() => {})
+          } else {
+            video.pause()
+          }
+        })
+      },
+      { threshold: 0.3 }
+    )
+
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <figure
+      className={`magic-video${missing ? ' is-empty' : ''}`}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
+    >
+      {missing ? (
+        <div className="magic-fallback" aria-hidden="true">
+          <small>Coming soon</small>
+        </div>
+      ) : (
+        <video
+          ref={videoRef}
+          src={src}
+          muted
+          loop
+          playsInline
+          preload="none"
+          disablePictureInPicture
+          controlsList="nodownload noplaybackrate"
+          draggable={false}
+          onContextMenu={(event) => event.preventDefault()}
+          onDragStart={(event) => event.preventDefault()}
+          onError={() => setMissing(true)}
+          aria-hidden="true"
+        />
+      )}
+      <span className="magic-shield" aria-hidden="true" />
+      <button
+        type="button"
+        className="magic-learn"
+        onClick={onLearn}
+        aria-label={`Learn ${label}`}
       >
-        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Focused library',
-    text: 'One clean place for everything you want to learn. No noise, no clutter, and nothing to distract you.',
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z" />
-        <path d="M3 12l9 4.5 9-4.5" />
-        <path d="M3 16.5 12 21l9-4.5" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Yours to rewatch',
-    text: 'Buy once and keep access. Replay any lesson whenever you need a refresher, on any device.',
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d="m10 8.5 5 3.5-5 3.5v-7z" />
-      </svg>
-    ),
-  },
-]
+        Learn
+      </button>
+    </figure>
+  )
+}
 
 const Login = () => {
   const { user, signInWithGoogle, loading } = useAuth()
@@ -118,9 +127,7 @@ const Login = () => {
             </a>
 
             <nav className="welcome-links" aria-label="Welcome">
-              <a href="#why">Why Eye</a>
-              <a href="#about">About</a>
-              <a href="#faq">FAQ</a>
+              <a href="#magic">Magic</a>
             </nav>
 
             <button
@@ -137,13 +144,13 @@ const Login = () => {
         <main className="welcome-main">
           <section className="welcome-hero">
             <div className="welcome-container welcome-hero-inner">
-              <span className="welcome-eyebrow">Premium courses, curated</span>
+              <span className="welcome-eyebrow">AI animation, curated</span>
               <h1>Welcome to {PLATFORM_NAME}</h1>
               <p className="welcome-tagline">{PLATFORM_TAGLINE}</p>
               <p className="welcome-lead">
-                Focused, high-quality courses without the noise. One clean
-                library, handpicked lessons, and everything you buy stays
-                yours.
+                Focused, high-quality AI animation without the noise. Watch
+                handpicked loops in every style, then learn how to make your
+                own at your own pace.
               </p>
 
               <div className="welcome-cta">
@@ -159,8 +166,8 @@ const Login = () => {
                   />
                   Start learning
                 </button>
-                <a className="welcome-ghost" href="#why">
-                  Explore why Eye
+                <a className="welcome-ghost" href="#magic">
+                  Watch the magic
                 </a>
               </div>
 
@@ -176,71 +183,39 @@ const Login = () => {
             </div>
           </section>
 
-          <section className="welcome-section" id="why">
+          <section
+            className="magic"
+            id="magic"
+            onContextMenu={(event) => event.preventDefault()}
+          >
             <div className="welcome-container">
-              <div className="welcome-section-head">
-                <span className="welcome-eyebrow">Why Eye</span>
-                <h2>A calmer way to learn</h2>
+              <div className="welcome-section-head magic-head">
+                <span className="welcome-eyebrow">The showcase</span>
+                <h2>AI animation, on loop</h2>
                 <p>
-                  Focused, high-quality courses without the noise. One clean
-                  library, handpicked lessons, and everything you buy stays
-                  yours.
+                  Twenty-second silent loops in every style — playing
+                  continuously so you can feel the vibe before you sign in.
                 </p>
               </div>
 
-              <div className="welcome-features">
-                {features.map((feature) => (
-                  <article key={feature.title} className="welcome-feature">
-                    <span className="welcome-feature-icon">
-                      {feature.icon}
-                    </span>
-                    <h3>{feature.title}</h3>
-                    <p>{feature.text}</p>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
+              <div className="magic-rows">
+                {videoCategories.map((category) => (
+                  <div className="magic-row" key={category.key}>
+                    <div className="magic-row-head">
+                      <h3>{category.title}</h3>
+                    </div>
 
-          <section className="welcome-section alt" id="about">
-            <div className="welcome-container welcome-about-grid">
-              <div>
-                <span className="welcome-eyebrow">About Eye</span>
-                <h2>Built for people who want to move forward</h2>
-              </div>
-
-              <div className="welcome-about-copy">
-                <p className="welcome-about-strong">
-                  Eye brings together premium courses from trusted creators. No
-                  endless scrolling and no filler — just lessons that move you
-                  forward, at your own pace.
-                </p>
-                <p>
-                  We keep the catalog small and deliberate. Every course is
-                  reviewed before it goes live, so what you see is worth your
-                  time. Buy once, keep access, and return whenever you want.
-                </p>
-                <p>
-                  Whether you are sharpening a skill or starting something new,
-                  Eye gives you a focused place to learn without the noise.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section className="welcome-section" id="faq">
-            <div className="welcome-container">
-              <div className="welcome-section-head">
-                <span className="welcome-eyebrow">Common questions</span>
-                <h2>Everything you need to know</h2>
-              </div>
-
-              <div className="welcome-faq">
-                {FAQs.map((item) => (
-                  <details key={item.q}>
-                    <summary>{item.q}</summary>
-                    <p>{item.a}</p>
-                  </details>
+                    <div className="magic-grid">
+                      {category.videos.map((src) => (
+                        <LoopVideo
+                          key={src}
+                          src={src}
+                          label={category.title}
+                          onLearn={start}
+                        />
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
