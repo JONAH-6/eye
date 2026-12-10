@@ -47,6 +47,8 @@ const Products = () => {
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [showForm, setShowForm] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [openMenu, setOpenMenu] = useState(null)
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -64,12 +66,68 @@ const Products = () => {
   }, [])
 
   useEffect(() => {
+    if (!openMenu) return
+    const handlePointerDown = (event) => {
+      if (!event.target.closest?.('.adm-row-menu')) {
+        setOpenMenu(null)
+      }
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpenMenu(null)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [openMenu])
+
+  useEffect(() => {
     setPage(1)
+    setOpenMenu(null)
   }, [search, filter])
 
   const flash = (message) => {
     setNote(message)
     window.setTimeout(() => setNote(''), 3200)
+  }
+
+  const resetForm = () => {
+    setForm(emptyForm)
+    setImageFields(emptyImages)
+    setEditing(null)
+  }
+
+  const openAdd = () => {
+    resetForm()
+    setShowForm(true)
+  }
+
+  const openEdit = (course) => {
+    const images =
+      Array.isArray(course.images) && course.images.length
+        ? course.images
+        : course.imageUrl
+          ? [course.imageUrl]
+          : ['']
+
+    setEditing(course)
+    setForm({
+      title: course.title || '',
+      price: course.price != null ? String(course.price) : '',
+      description: course.description || '',
+      videoUrl: course.videoUrl || '',
+      published: course.published !== false,
+      isTrending: course.isTrending === true,
+    })
+    setImageFields(images.length ? images : [''])
+    setShowForm(true)
+  }
+
+  const closeForm = () => {
+    setShowForm(false)
+    resetForm()
   }
 
   const setField = (field) => (event) => {
@@ -112,13 +170,13 @@ const Products = () => {
     [filtered, page]
   )
 
-  const handleAddCourse = async (event) => {
+  const handleSave = async (event) => {
     event.preventDefault()
     if (saving) return
     setSaving(true)
     try {
       const images = imageFields.map((url) => url.trim()).filter(Boolean)
-      await addDoc(collection(db, 'courses'), {
+      const payload = {
         title: form.title.trim(),
         price: Number(form.price) || 0,
         description: form.description.trim(),
@@ -127,15 +185,30 @@ const Products = () => {
         videoUrl: form.videoUrl.trim(),
         published: form.published,
         isTrending: form.isTrending,
-        createdAt: serverTimestamp(),
-        createdBy: user?.email || '',
-      })
-      setForm(emptyForm)
-      setImageFields(emptyImages)
-      flash('Product published. You can add another right away.')
+      }
+
+      if (editing) {
+        await updateDoc(doc(db, 'courses', editing.id), {
+          ...payload,
+          updatedAt: serverTimestamp(),
+        })
+        closeForm()
+        flash('Product updated.')
+      } else {
+        await addDoc(collection(db, 'courses'), {
+          ...payload,
+          createdAt: serverTimestamp(),
+          createdBy: user?.email || '',
+        })
+        setForm(emptyForm)
+        setImageFields(emptyImages)
+        flash('Product published. You can add another right away.')
+      }
     } catch (error) {
       console.error(error)
-      flash('Could not add product: ' + error.message)
+      flash(
+        `Could not ${editing ? 'update' : 'add'} product: ${error.message}`
+      )
     } finally {
       setSaving(false)
     }
@@ -184,7 +257,7 @@ const Products = () => {
           <button
             type="button"
             className="adm-btn"
-            onClick={() => setShowForm(true)}
+            onClick={openAdd}
           >
             + Add product
           </button>
@@ -196,18 +269,18 @@ const Products = () => {
       {showForm && (
         <div
           className="modal-backdrop"
-          onClick={() => setShowForm(false)}
+          onClick={closeForm}
         >
           <div
             className="modal admin-product-modal"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="adm-card-head">
-              <h2>Add product</h2>
+              <h2>{editing ? 'Edit product' : 'Add product'}</h2>
               <button
                 type="button"
                 className="mini-btn"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
               >
                 Close
               </button>
@@ -215,7 +288,7 @@ const Products = () => {
 
             {note && <div className="adm-note">{note}</div>}
 
-            <form className="course-form" onSubmit={handleAddCourse}>
+            <form className="course-form" onSubmit={handleSave}>
             <label>Course title</label>
             <input
               type="text"
@@ -307,7 +380,7 @@ const Products = () => {
                 checked={form.published}
                 onChange={setField('published')}
               />
-              Publish immediately
+              {editing ? 'Published' : 'Publish immediately'}
             </label>
 
             <label className="checkbox-row">
@@ -320,7 +393,13 @@ const Products = () => {
             </label>
 
             <button type="submit" className="add-btn" disabled={saving}>
-              {saving ? 'Publishing…' : 'Publish product'}
+              {saving
+                ? editing
+                  ? 'Saving…'
+                  : 'Publishing…'
+                : editing
+                  ? 'Save changes'
+                  : 'Publish product'}
             </button>
           </form>
           </div>
@@ -384,24 +463,83 @@ const Products = () => {
                     </span>
                   </div>
                   <div className="adm-row-actions">
-                    <button
-                      className="mini-btn"
-                      onClick={() => toggleTrending(course)}
-                    >
-                      {course.isTrending ? 'Untrend' : 'Trend'}
-                    </button>
-                    <button
-                      className="mini-btn"
-                      onClick={() => togglePublished(course)}
-                    >
-                      {course.published === false ? 'Publish' : 'Unpublish'}
-                    </button>
-                    <button
-                      className="mini-btn danger"
-                      onClick={() => removeCourse(course)}
-                    >
-                      Delete
-                    </button>
+                    <div className="adm-row-menu">
+                      <button
+                        type="button"
+                        className="mini-btn adm-menu-trigger"
+                        aria-label="Product actions"
+                        aria-haspopup="menu"
+                        aria-expanded={openMenu === course.id}
+                        onClick={() =>
+                          setOpenMenu(
+                            openMenu === course.id ? null : course.id
+                          )
+                        }
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="5" r="1.8" />
+                          <circle cx="12" cy="12" r="1.8" />
+                          <circle cx="12" cy="19" r="1.8" />
+                        </svg>
+                      </button>
+
+                      {openMenu === course.id && (
+                        <div className="adm-menu" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="adm-menu-item"
+                            onClick={() => {
+                              setOpenMenu(null)
+                              openEdit(course)
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="adm-menu-item"
+                            onClick={() => {
+                              setOpenMenu(null)
+                              toggleTrending(course)
+                            }}
+                          >
+                            {course.isTrending ? 'Untrend' : 'Trend'}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="adm-menu-item"
+                            onClick={() => {
+                              setOpenMenu(null)
+                              togglePublished(course)
+                            }}
+                          >
+                            {course.published === false
+                              ? 'Publish'
+                              : 'Unpublish'}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="adm-menu-item danger"
+                            onClick={() => {
+                              setOpenMenu(null)
+                              removeCourse(course)
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))
@@ -414,14 +552,17 @@ const Products = () => {
             end={paged.end}
             page={paged.page}
             totalPages={paged.totalPages}
-            onPage={setPage}
+            onPage={(next) => {
+              setOpenMenu(null)
+              setPage(next)
+            }}
           />
       </section>
 
       <button
         type="button"
         className="adm-fab"
-        onClick={() => setShowForm(true)}
+        onClick={openAdd}
         aria-label="Add product"
       >
         + Add product
