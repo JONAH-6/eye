@@ -189,7 +189,7 @@ const AdminHelp = () => {
                 <article key={request.id} className="adm-help-card">
                   <div className="adm-help-head">
                     <div className="adm-help-who">
-                      <strong>{request.name || request.email || 'Eye member'}</strong>
+                      <strong>{request.name || request.email || 'iLearn member'}</strong>
                       <span>{request.email}</span>
                     </div>
                     <div className="adm-row-meta">

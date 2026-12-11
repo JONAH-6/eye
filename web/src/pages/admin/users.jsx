@@ -169,7 +169,7 @@ const Users = () => {
                             )}
                           </span>
                           <span className="adm-strong">
-                            {entry.displayName || 'Eye member'}
+                            {entry.displayName || 'iLearn member'}
                           </span>
                         </div>
                       </td>

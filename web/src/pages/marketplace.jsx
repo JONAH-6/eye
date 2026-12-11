@@ -249,10 +249,19 @@ const ProductCard = ({ course, trending, fresh, index = 0, onOpen, onBuy }) => {
       className={`product-card ${trending ? 'trending' : ''}`}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
       onClick={() => onOpen(course)}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
     >
       <div className={`product-image${cover ? '' : ' empty'}`}>
         {cover ? (
-          <img src={cover} alt={course.title} className="product-cover" />
+          <img
+            src={cover}
+            alt={course.title}
+            className="product-cover"
+            draggable={false}
+            onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
+          />
         ) : (
           <BagIcon />
         )}
@@ -559,7 +568,7 @@ const Marketplace = () => {
           <>
             <section className="shop-hero">
               <div className="shop-hero-copy">
-                <p className="shop-hero-eyebrow">Eye Premium</p>
+                <p className="shop-hero-eyebrow">iLearn Premium</p>
                 <h1>Skills that pay you back.</h1>
                 <p className="shop-hero-sub">
                   Instant access · Secure checkout · Learn anytime
@@ -733,7 +742,7 @@ const Marketplace = () => {
               </div>
               <div className="profile-head-info">
                 <div className="profile-head-name">
-                  <h3>{user.displayName || 'Eye member'}</h3>
+                  <h3>{user.displayName || 'iLearn member'}</h3>
                   <span className="verified-badge">
                     <VerifiedIcon /> Verified
                   </span>

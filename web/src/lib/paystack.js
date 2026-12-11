@@ -27,6 +27,10 @@ const loadPaystack = () =>
     document.body.appendChild(script)
   })
 
+export const preloadPaystack = () => {
+  loadPaystack().catch(() => {})
+}
+
 const saveOrder = ({ course, user, reference }) =>
   addDoc(collection(db, 'orders'), {
     reference,
@@ -70,7 +74,7 @@ export const payForCourse = async ({
   }
 
   try {
-    const PaystackPop = await loadPaystack()
+    const PaystackPop = window.PaystackPop || (await loadPaystack())
     const handler = PaystackPop.setup({
       key: PAYSTACK_PUBLIC_KEY,
       email: (email || user.email).trim(),

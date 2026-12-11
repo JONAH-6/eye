@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Eye marketplace rules.
+// iLearn marketplace rules.
 // The admin email below MUST match ADMIN_EMAILS in web/src/config.js.
 service cloud.firestore {
   match /databases/{database}/documents {

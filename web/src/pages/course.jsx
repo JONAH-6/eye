@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useNavigate, useParams } from 'react-router-dom'
 
-import AppBackground from '../components/AppBackground'
 import BrandLoader from '../components/BrandLoader'
 import PageTransition from '../components/PageTransition'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
 import { db } from '../firebase'
-import { payForCourse } from '../lib/paystack'
-import useWallpaper from '../lib/useWallpaper'
+import { payForCourse, preloadPaystack } from '../lib/paystack'
 
 const formatPrice = (value) => {
   const n = Number(value) || 0
@@ -21,11 +20,11 @@ const Course = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
-  const wallpaper = useWallpaper()
 
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [payLoading, setPayLoading] = useState(false)
   const [email, setEmail] = useState(user?.email || '')
   const [payError, setPayError] = useState('')
   const [paid, setPaid] = useState(false)
@@ -44,6 +43,27 @@ const Course = () => {
   }, [course?.id])
 
   useEffect(() => {
+    if (!checkoutOpen) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKey = (event) => {
+      if (event.key === 'Escape' && !payLoading) {
+        setCheckoutOpen(false)
+        setPayError('')
+      }
+    }
+
+    window.addEventListener('keydown', handleKey)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKey)
+    }
+  }, [checkoutOpen, payLoading])
+
+  useEffect(() => {
     if (!id || !user) return
     const unsub = onSnapshot(
       doc(db, 'courses', id),
@@ -59,20 +79,48 @@ const Course = () => {
     return () => unsub()
   }, [id, user])
 
+  const openCheckout = () => {
+    setPayError('')
+    setCheckoutOpen(true)
+    preloadPaystack()
+  }
+
+  const closeCheckout = () => {
+    if (payLoading) return
+    setCheckoutOpen(false)
+    setPayError('')
+  }
+
   const handlePay = async (e) => {
     e.preventDefault()
+    if (payLoading) return
+
     setPayError('')
-    await payForCourse({
-      course,
-      user,
-      email,
-      onSuccess: () => {
-        setPaid(true)
-        setCheckoutOpen(false)
-      },
-      onClose: () => setPayError('Payment window closed before completing.'),
-      onError: (msg) => setPayError(msg),
-    })
+    setPayLoading(true)
+
+    try {
+      await payForCourse({
+        course,
+        user,
+        email,
+        onSuccess: () => {
+          setPayLoading(false)
+          setPaid(true)
+          setCheckoutOpen(false)
+        },
+        onClose: () => {
+          setPayLoading(false)
+          setPayError('Payment window closed before completing.')
+        },
+        onError: (msg) => {
+          setPayLoading(false)
+          setPayError(msg)
+        },
+      })
+    } catch (error) {
+      setPayLoading(false)
+      setPayError(error.message || 'Could not start checkout.')
+    }
   }
 
   if (authLoading || !user) {
@@ -103,9 +151,9 @@ const Course = () => {
   const activeUrl = gallery[safeImage] || ''
 
   return (
-    <PageTransition>
+    <>
+      <PageTransition>
       <div className="course-page">
-        <AppBackground url={wallpaper} />
         <header className="market-header">
         <div
           className="brand"
@@ -122,12 +170,19 @@ const Course = () => {
 
       <main className="course-detail">
         <div className="course-gallery">
-          <div className="course-gallery-main">
+          <div
+            className="course-gallery-main"
+            onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
+          >
             {activeUrl ? (
               <img
                 src={activeUrl}
                 alt={course.title}
                 className="course-gallery-image"
+                draggable={false}
+                onContextMenu={(event) => event.preventDefault()}
+                onDragStart={(event) => event.preventDefault()}
               />
             ) : (
               <span className="cover-letter">
@@ -137,7 +192,10 @@ const Course = () => {
           </div>
 
           {gallery.length > 1 && (
-            <div className="course-gallery-thumbs">
+            <div
+              className="course-gallery-thumbs"
+              onContextMenu={(event) => event.preventDefault()}
+            >
               {gallery.map((url, index) => (
                 <button
                   key={`${url}-${index}`}
@@ -146,9 +204,11 @@ const Course = () => {
                     index === safeImage ? ' active' : ''
                   }`}
                   onClick={() => setActiveImage(index)}
+                  onContextMenu={(event) => event.preventDefault()}
+                  onDragStart={(event) => event.preventDefault()}
                   aria-label={`View image ${index + 1}`}
                 >
-                  <img src={url} alt="" />
+                  <img src={url} alt="" draggable={false} />
                 </button>
               ))}
             </div>
@@ -163,57 +223,144 @@ const Course = () => {
           <p className="course-detail-price">{formatPrice(course.price)}</p>
           <p className="course-detail-desc">{course.description}</p>
 
-          {paid ? (
+          {paid && (
             <div className="paid-box">
               <h3>Payment received</h3>
               <p>
                 Thank you. This course is now in your <strong>History</strong>.
               </p>
             </div>
-          ) : (
-            <button
-              className="buy-btn"
-              onClick={() => setCheckoutOpen(true)}
-            >
-              Buy this course
-            </button>
           )}
         </div>
       </main>
+      </div>
+      </PageTransition>
 
-      {checkoutOpen && (
-        <div className="modal-backdrop" onClick={() => setCheckoutOpen(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Checkout</h3>
-            <p className="modal-sub">
-              {course.title} — {formatPrice(course.price)}
-            </p>
-            <form onSubmit={handlePay} className="checkout-form">
-              <label>Email for your receipt</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-              />
-              {payError && <p className="error-msg">{payError}</p>}
-              <button type="submit" className="buy-btn">
-                Pay {formatPrice(course.price)}
-              </button>
-              <button
-                type="button"
-                className="ghost-btn"
-                onClick={() => setCheckoutOpen(false)}
-              >
-                Cancel
-              </button>
-            </form>
+      {!paid && (
+        <div className="course-buy-bar">
+          <div className="course-buy-bar-info">
+            <span className="course-buy-bar-price">
+              {formatPrice(course.price)}
+            </span>
+            <span className="course-buy-bar-note">One-time payment</span>
           </div>
+          <button
+            type="button"
+            className="buy-btn"
+            onClick={openCheckout}
+          >
+            Buy this course
+          </button>
         </div>
       )}
-      </div>
-    </PageTransition>
+
+      {checkoutOpen &&
+        createPortal(
+          <div
+            className="modal-backdrop checkout-backdrop"
+            onClick={closeCheckout}
+          >
+            <div
+              className="modal checkout-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="checkout-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="checkout-head">
+                <span className="checkout-eyebrow">Secure checkout</span>
+                <button
+                  type="button"
+                  className="checkout-close"
+                  onClick={closeCheckout}
+                  aria-label="Close checkout"
+                >
+                  ×
+                </button>
+              </div>
+
+              <h3 id="checkout-title">Complete your purchase</h3>
+              <p className="modal-sub">
+                Instant access after payment. Your receipt is sent by email.
+              </p>
+
+              <div className="checkout-course">
+                {activeUrl ? (
+                  <img
+                    src={activeUrl}
+                    alt=""
+                    className="checkout-course-image"
+                    draggable={false}
+                  />
+                ) : (
+                  <span className="checkout-course-image empty">
+                    {(course.title || 'i').charAt(0)}
+                  </span>
+                )}
+                <div className="checkout-course-copy">
+                  <p className="checkout-course-title">{course.title}</p>
+                  <p className="checkout-course-note">
+                    One-time payment · Lifetime access
+                  </p>
+                </div>
+              </div>
+
+              <div className="checkout-total">
+                <span>Total</span>
+                <strong>{formatPrice(course.price)}</strong>
+              </div>
+
+              <form onSubmit={handlePay} className="checkout-form">
+                <label htmlFor="checkout-email">
+                  Email for your receipt
+                </label>
+                <input
+                  id="checkout-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  required
+                  disabled={payLoading}
+                />
+                {payError && <p className="error-msg">{payError}</p>}
+                <button
+                  type="submit"
+                  className="checkout-pay-btn"
+                  disabled={payLoading}
+                >
+                  {payLoading && (
+                    <span
+                      className="checkout-spinner"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {payLoading
+                    ? 'Opening secure checkout…'
+                    : `Pay ${formatPrice(course.price)}`}
+                </button>
+                <p className="checkout-secure">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="10" width="16" height="10" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  Secured by Paystack · Card, transfer or USSD
+                </p>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   )
 }
 

@@ -150,7 +150,7 @@ const Orders = () => {
                         </span>
                         <div>
                           <div className="adm-strong">
-                            {order.userName || 'Eye member'}
+                            {order.userName || 'iLearn member'}
                           </div>
                           <div className="adm-muted">{order.userEmail}</div>
                         </div>

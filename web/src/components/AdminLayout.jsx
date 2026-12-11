@@ -127,7 +127,7 @@ const AdminLayout = () => {
       <div className="admin-workspace">
         <header className="admin-topbar">
           <div className="admin-topbar-title">
-            <span className="admin-topbar-kicker">Eye workspace</span>
+            <span className="admin-topbar-kicker">iLearn workspace</span>
             <span className="admin-topbar-sub">Signed in as {user.email}</span>
           </div>
           <div className="admin-topbar-actions">
