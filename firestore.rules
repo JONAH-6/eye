@@ -13,22 +13,39 @@ service cloud.firestore {
         && request.auth.token.email == 'maziemeka6@gmail.com';
     }
 
-    // Courses: only signed-in users can browse, ONLY the admin can edit.
+    function isBlocked() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isBlocked', false) == true;
+    }
+
+    function isActive() {
+      return isSignedIn() && !isBlocked();
+    }
+
+    // Courses: only active signed-in users can browse; ONLY the admin can edit.
     match /courses/{courseId} {
-      allow read: if isSignedIn();
+      allow read: if isActive();
       allow create, update, delete: if isAdmin();
     }
 
-    // Orders: a buyer can create their own order and read their own history.
-    // The admin can read/manage every order.
+    // Orders/payment attempts: buyers can create their own orders and read
+    // their own history. The admin can read/manage every order.
     match /orders/{orderId} {
-      allow read: if isSignedIn()
-        && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow read: if isAdmin()
+        || (isActive() && resource.data.uid == request.auth.uid);
 
-      allow create: if isSignedIn()
+      allow create: if isActive()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.userEmail == request.auth.token.email
-        && request.resource.data.status == 'successful';
+        && request.resource.data.status in ['successful', 'cancelled', 'failed']
+        && (
+          request.resource.data.status != 'successful'
+          || (
+            request.resource.data.reference is string
+            && request.resource.data.reference.size() > 0
+          )
+        );
 
       allow update, delete: if isAdmin();
     }
@@ -39,8 +56,8 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // User profiles (login date, online heartbeat).
-    // Users can read/update their own doc; the admin can read everyone.
+    // User profiles (login date, online heartbeat, payment counters).
+    // Users can read/update their own doc; ONLY the admin can suspend/restore.
     match /users/{uid} {
       allow read: if isSignedIn()
         && (request.auth.uid == uid || isAdmin());
@@ -57,6 +74,9 @@ service cloud.firestore {
           isAdmin()
           || (
             request.auth.uid == uid
+            && !isBlocked()
+            && request.resource.data.get('paymentCancellations', 0)
+              >= resource.data.get('paymentCancellations', 0)
             && request.resource.data.get('isBlocked', false)
               == resource.data.get('isBlocked', false)
           )
@@ -65,10 +85,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Help requests: any signed-in user can send one; only the admin can
+    // Help requests: any active user can send one; only the admin can
     // read, resolve or delete them.
     match /help_requests/{requestId} {
-      allow create: if isSignedIn()
+      allow create: if isActive()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.status == 'pending';

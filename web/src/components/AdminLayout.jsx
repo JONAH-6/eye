@@ -12,6 +12,7 @@ const navItems = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/orders', label: 'Orders' },
+  { to: '/admin/failed-payments', label: 'Failed payments' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/help', label: 'Help' },
   { to: '/admin/settings', label: 'Settings' },

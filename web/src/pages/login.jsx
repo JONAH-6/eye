@@ -98,7 +98,7 @@ const LoopVideo = ({ src, label, onLearn }) => {
 }
 
 const Login = () => {
-  const { user, signInWithGoogle, loading } = useAuth()
+  const { user, signInWithGoogle, loading, blockedMessage } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -160,6 +160,17 @@ const Login = () => {
                 Watch sample loops in every style, then learn how they are
                 made. Buy once and keep access.
               </p>
+
+              {blockedMessage && (
+                <div className="login-suspended" role="alert">
+                  <strong>Account suspended</strong>
+                  <span>{blockedMessage}</span>
+                  <span>
+                    You cannot sign in or register with this email. Contact
+                    support if you think this is a mistake.
+                  </span>
+                </div>
+              )}
 
               <div className="welcome-cta">
                 <button

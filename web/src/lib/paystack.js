@@ -1,4 +1,11 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore'
 
 import { CURRENCY, PAYSTACK_PUBLIC_KEY } from '../config'
 import { db } from '../firebase'
@@ -45,6 +52,53 @@ const saveOrder = ({ course, user, reference }) =>
     createdAt: serverTimestamp(),
   })
 
+const recordPaymentAttempt = async ({ course, user, status, reason }) => {
+  try {
+    await addDoc(collection(db, 'orders'), {
+      reference: null,
+      courseId: course.id,
+      courseTitle: course.title,
+      amount: Number(course.price) || 0,
+      currency: CURRENCY,
+      uid: user.uid,
+      userEmail: user.email,
+      userName: user.displayName || '',
+      status,
+      reason: reason || '',
+      createdAt: serverTimestamp(),
+    })
+  } catch (error) {
+    console.error('Could not record payment attempt:', error)
+  }
+
+  const field =
+    status === 'cancelled' ? 'paymentCancellations' : 'paymentFailures'
+  const userRef = doc(db, 'users', user.uid)
+  let count = 0
+
+  try {
+    const snapshot = await getDoc(userRef)
+    const data = snapshot.exists() ? snapshot.data() : {}
+    count = Number(data[field] || 0) + 1
+
+    await setDoc(
+      userRef,
+      {
+        uid: user.uid,
+        email: user.email ?? null,
+        displayName: user.displayName ?? null,
+        [field]: count,
+        lastPaymentAttemptAt: serverTimestamp(),
+      },
+      { merge: true }
+    )
+  } catch (error) {
+    console.error('Could not update payment stats:', error)
+  }
+
+  return { count, status }
+}
+
 /**
  * Opens the Paystack popup and records the order on success.
  * `email` is only used for the Paystack receipt; the order is tied to the
@@ -73,6 +127,8 @@ export const payForCourse = async ({
     return
   }
 
+  let finished = false
+
   try {
     const PaystackPop = window.PaystackPop || (await loadPaystack())
     const handler = PaystackPop.setup({
@@ -92,16 +148,41 @@ export const payForCourse = async ({
         ],
       },
       callback: (response) => {
+        finished = true
         saveOrder({ course, user, reference: response.reference })
           .catch((error) => {
             console.error('Could not save order:', error)
           })
           .then(() => onSuccess?.(response))
       },
-      onClose: () => onClose?.(),
+      onClose: () => {
+        if (finished) return
+        finished = true
+        recordPaymentAttempt({
+          course,
+          user,
+          status: 'cancelled',
+          reason: 'Checkout closed before payment completed.',
+        })
+          .then((result) => onClose?.(result))
+          .catch((error) => {
+            console.error('Could not record cancelled payment:', error)
+            onClose?.({ count: 0, status: 'cancelled' })
+          })
+      },
     })
     handler.openIframe()
   } catch (error) {
-    onError?.(error.message || 'Could not start checkout.')
+    if (finished) return
+    finished = true
+    const message = error.message || 'Could not start checkout.'
+    recordPaymentAttempt({
+      course,
+      user,
+      status: 'failed',
+      reason: message,
+    })
+      .then((result) => onError?.(message, result))
+      .catch(() => onError?.(message))
   }
 }

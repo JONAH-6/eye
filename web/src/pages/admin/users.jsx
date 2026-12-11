@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { collection, onSnapshot } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+} from 'firebase/firestore'
 
 import AdminPager from '../../components/AdminPager'
+import { isAdminEmail } from '../../config'
+import { useAuth } from '../../context/authcontext'
 import { db } from '../../firebase'
 import {
   formatDate,
@@ -16,12 +24,15 @@ const PAGE_SIZE = 20
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const Users = () => {
+  const { user } = useAuth()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [now, setNow] = useState(Date.now())
+  const [busyId, setBusyId] = useState('')
+  const [actionNote, setActionNote] = useState('')
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000)
@@ -83,8 +94,57 @@ const Users = () => {
       const last = entry.lastActive?.toMillis?.()
       return !!last && now - last < DAY_MS
     }).length
-    return { online, activeToday }
+    const blocked = users.filter((entry) => entry.isBlocked).length
+    return { online, activeToday, blocked }
   }, [users, now])
+
+  const toggleBlock = async (entry) => {
+    if (isAdminEmail(entry.email)) {
+      setActionNote('Admin accounts cannot be suspended.')
+      return
+    }
+
+    const next = !entry.isBlocked
+    if (
+      next &&
+      !window.confirm(
+        `Suspend ${entry.email || 'this customer'}? They will be signed out and blocked from using the store.`
+      )
+    ) {
+      return
+    }
+
+    setBusyId(entry.id)
+    setActionNote('')
+    try {
+      await updateDoc(
+        doc(db, 'users', entry.id),
+        next
+          ? {
+              isBlocked: true,
+              blockedAt: serverTimestamp(),
+              blockedReason: 'Suspended by admin.',
+              blockedBy: user?.email || 'admin',
+            }
+          : {
+              isBlocked: false,
+              blockedAt: null,
+              blockedReason: null,
+              blockedBy: null,
+              paymentCancellations: 0,
+            }
+      )
+      setActionNote(
+        next
+          ? `${entry.email || 'Customer'} suspended.`
+          : `${entry.email || 'Customer'} restored. Cancellation count reset.`
+      )
+    } catch (error) {
+      setActionNote('Could not update account: ' + error.message)
+    } finally {
+      setBusyId('')
+    }
+  }
 
   return (
     <>
@@ -113,7 +173,15 @@ const Users = () => {
           <strong className="adm-stat-value">{stats.activeToday}</strong>
           <span className="adm-stat-hint">Seen in the last 24 hours</span>
         </article>
+
+        <article className="adm-stat-card">
+          <span className="adm-stat-label">Suspended</span>
+          <strong className="adm-stat-value">{stats.blocked}</strong>
+          <span className="adm-stat-hint">Blocked from the store</span>
+        </article>
       </div>
+
+      {actionNote && <div className="adm-note">{actionNote}</div>}
 
       <section className="adm-card">
         <div className="adm-card-head">
@@ -151,7 +219,9 @@ const Users = () => {
                   <th>Email</th>
                   <th>Joined</th>
                   <th>Last login</th>
+                  <th>Cancels</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,14 +250,45 @@ const Users = () => {
                       <td className="adm-muted">
                         {formatDateTime(entry.lastLogin)}
                       </td>
+                      <td className="adm-muted">
+                        {entry.paymentCancellations || 0}
+                      </td>
                       <td>
                         <span
                           className={`adm-badge ${
-                            online ? 'online' : 'offline'
+                            entry.isBlocked
+                              ? 'blocked'
+                              : online
+                                ? 'online'
+                                : 'offline'
                           }`}
                         >
-                          {online ? 'Online' : 'Offline'}
+                          {entry.isBlocked
+                            ? 'Suspended'
+                            : online
+                              ? 'Online'
+                              : 'Offline'}
                         </span>
+                      </td>
+                      <td>
+                        {isAdminEmail(entry.email) ? (
+                          <span className="adm-muted">Admin</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`mini-btn ${
+                              entry.isBlocked ? '' : 'danger'
+                            }`}
+                            onClick={() => toggleBlock(entry)}
+                            disabled={busyId === entry.id}
+                          >
+                            {busyId === entry.id
+                              ? 'Saving…'
+                              : entry.isBlocked
+                                ? 'Unblock'
+                                : 'Block'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   )

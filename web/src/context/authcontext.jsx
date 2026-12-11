@@ -27,10 +27,12 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null) // firebase user
   const [profile, setProfile] = useState(null) // { isBlocked, displayName, ... }
   const [loading, setLoading] = useState(true)
+  const [blockedMessage, setBlockedMessage] = useState('')
   const profileUnsubRef = useRef(null)
   const heartbeatRef = useRef(null)
   const activeUidRef = useRef(null)
   const activeUserRef = useRef(null)
+  const blockedRef = useRef(false)
 
   // On mount: watch auth state.
   // IMPORTANT: flip `loading` off as soon as auth is known. The Firestore
@@ -110,6 +112,7 @@ export const AuthProvider = ({ children }) => {
         return
       }
 
+      blockedRef.current = false
       const ref = doc(db, 'users', u.uid)
       startHeartbeat(u.uid, u)
 
@@ -117,8 +120,23 @@ export const AuthProvider = ({ children }) => {
       profileUnsubRef.current = onSnapshot(
         ref,
         (snap) => {
-          if (snap.exists()) {
-            setProfile({ id: snap.id, ...snap.data() })
+          if (!snap.exists()) return
+
+          const data = snap.data()
+          setProfile({ id: snap.id, ...data })
+
+          if (data.isBlocked) {
+            const message =
+              data.blockedReason ||
+              'This account has been suspended. Contact support.'
+            setBlockedMessage(message)
+            if (!blockedRef.current) {
+              blockedRef.current = true
+              signOut(auth).catch(() => {})
+            }
+          } else {
+            blockedRef.current = false
+            setBlockedMessage('')
           }
         },
         (error) => console.error('Failed to watch user profile:', error)
@@ -182,11 +200,26 @@ export const AuthProvider = ({ children }) => {
   const isAdmin = !!user && isAdminEmail(user.email)
 
   const signInWithGoogle = async () => {
+    setBlockedMessage('')
     const provider = new GoogleAuthProvider()
     const credential = await signInWithPopup(auth, provider)
     const account = credential.user
 
     if (account) {
+      try {
+        const statusSnap = await getDoc(doc(db, 'users', account.uid))
+        if (statusSnap.exists() && statusSnap.data().isBlocked) {
+          const message =
+            statusSnap.data().blockedReason ||
+            'This account has been suspended. Contact support.'
+          setBlockedMessage(message)
+          await signOut(auth)
+          return null
+        }
+      } catch (error) {
+        console.error('Failed to check account status:', error)
+      }
+
       try {
         await setDoc(
           doc(db, 'users', account.uid),
@@ -227,7 +260,15 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, isAdmin, signInWithGoogle, logout }}
+      value={{
+        user,
+        profile,
+        loading,
+        isAdmin,
+        blockedMessage,
+        signInWithGoogle,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

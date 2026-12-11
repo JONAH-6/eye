@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatMoney,
   pageSlice,
+  paymentStatusLabel,
   sortByCreatedDesc,
 } from '../../lib/admin'
 
@@ -65,7 +66,10 @@ const Orders = () => {
     const paid = orders.filter((o) => o.status === 'successful')
     const revenue = paid.reduce((sum, o) => sum + Number(o.amount || 0), 0)
     const average = paid.length ? revenue / paid.length : 0
-    return { revenue, paid: paid.length, average }
+    const issues = orders.filter(
+      (o) => o.status === 'cancelled' || o.status === 'failed'
+    ).length
+    return { revenue, paid: paid.length, average, issues }
   }, [orders])
 
   return (
@@ -98,6 +102,12 @@ const Orders = () => {
             {formatMoney(stats.average)}
           </strong>
           <span className="adm-stat-hint">Per successful payment</span>
+        </article>
+
+        <article className="adm-stat-card">
+          <span className="adm-stat-label">Cancelled / failed</span>
+          <strong className="adm-stat-value">{stats.issues}</strong>
+          <span className="adm-stat-hint">Checkouts not completed</span>
         </article>
       </div>
 
@@ -161,10 +171,10 @@ const Orders = () => {
                     <td>
                       <span
                         className={`adm-badge ${
-                          order.status === 'successful' ? 'successful' : 'pending'
+                          order.status || 'pending'
                         }`}
                       >
-                        {order.status || 'pending'}
+                        {paymentStatusLabel(order.status)}
                       </span>
                     </td>
                     <td className="adm-muted">

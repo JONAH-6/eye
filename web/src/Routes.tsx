@@ -5,6 +5,7 @@ import { AuthProvider } from './context/authcontext'
 import AdminHelp from './pages/admin/help'
 import AdminOrders from './pages/admin/orders'
 import AdminOverview from './pages/admin/overview'
+import AdminFailedPayments from './pages/admin/failed-payments'
 import AdminProducts from './pages/admin/products'
 import AdminSettings from './pages/admin/settings'
 import AdminUsers from './pages/admin/users'
@@ -24,6 +25,7 @@ const Routes = () => (
           <Route index element={<AdminOverview />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="orders" element={<AdminOrders />} />
+          <Route path="failed-payments" element={<AdminFailedPayments />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="help" element={<AdminHelp />} />
           <Route path="settings" element={<AdminSettings />} />

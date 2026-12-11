@@ -313,6 +313,7 @@ const Marketplace = () => {
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(true)
   const [tab, setTab] = useState('shop')
+  const [historyFilter, setHistoryFilter] = useState('all')
   const [chip, setChip] = useState('all')
   const [queryText, setQueryText] = useState('')
   const [sort, setSort] = useState('newest')
@@ -421,13 +422,29 @@ const Marketplace = () => {
     })
   }, [courses])
 
+  const historyItems = useMemo(() => {
+    if (historyFilter === 'paid') {
+      return orders.filter((order) => order.status === 'successful')
+    }
+    if (historyFilter === 'cancelled') {
+      return orders.filter((order) => order.status === 'cancelled')
+    }
+    if (historyFilter === 'failed') {
+      return orders.filter(
+        (order) =>
+          order.status === 'cancelled' || order.status === 'failed'
+      )
+    }
+    return orders
+  }, [orders, historyFilter])
+
   const handleBuy = (course) => {
     payForCourse({
       course,
       user,
       onSuccess: () =>
         flash(`Payment successful — "${course.title}" is now in your History.`),
-      onClose: () => {},
+      onClose: () => flash('Payment cancelled.'),
       onError: (msg) => flash(msg),
     })
   }
@@ -681,6 +698,32 @@ const Marketplace = () => {
 
         {tab === 'history' && (
           <div className="tab-panel">
+            <div
+              className="history-filter-row"
+              role="tablist"
+              aria-label="Payment history filters"
+            >
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'paid', label: 'Paid' },
+                { id: 'cancelled', label: 'Cancelled' },
+                { id: 'failed', label: 'Payment failed' },
+              ].map((filter) => (
+                <button
+                  key={filter.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={historyFilter === filter.id}
+                  className={`history-filter${
+                    historyFilter === filter.id ? ' active' : ''
+                  }`}
+                  onClick={() => setHistoryFilter(filter.id)}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+
             {ordersLoading ? (
               <div className="order-list">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -690,38 +733,60 @@ const Marketplace = () => {
             ) : orders.length === 0 ? (
               <div className="empty-state">
                 <HistoryIcon />
-                <h3>No purchases yet</h3>
-                <p>Courses you buy will show up here.</p>
+                <h3>No payment history yet</h3>
+                <p>Purchases and payment attempts will show up here.</p>
                 <button className="ghost-btn" onClick={() => setTab('shop')}>
                   Browse products
                 </button>
               </div>
+            ) : historyItems.length === 0 ? (
+              <div className="empty-state">
+                <HistoryIcon />
+                <h3>Nothing in this filter</h3>
+                <p>Try another payment history filter.</p>
+              </div>
             ) : (
               <>
                 <div className="section-title-row">
-                  <h3>Your purchases</h3>
-                  <span>{orders.length}</span>
+                  <h3>Payment history</h3>
+                  <span>{historyItems.length}</span>
                 </div>
                 <ul className="order-list">
-                  {orders.map((order) => (
-                    <li key={order.id} className="order-card">
-                      <div className="order-icon">
-                        <BagIcon size={20} />
-                      </div>
-                      <div className="order-info">
-                        <strong>{order.courseTitle}</strong>
-                        <span className="order-meta">
-                          {formatPrice(order.amount)}
-                          {formatDate(order.createdAt)
-                            ? ` · ${formatDate(order.createdAt)}`
-                            : ''}
-                        </span>
-                        <span className="order-ref">
-                          Ref: {order.reference}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
+                  {historyItems.map((order) => {
+                    const status = order.status || 'successful'
+                    const statusLabel =
+                      status === 'successful'
+                        ? 'Paid'
+                        : status === 'cancelled'
+                          ? 'Cancelled'
+                          : 'Failed'
+                    return (
+                      <li key={order.id} className="order-card">
+                        <div className="order-icon">
+                          <BagIcon size={20} />
+                        </div>
+                        <div className="order-info">
+                          <div className="order-title-row">
+                            <strong>{order.courseTitle}</strong>
+                            <span className={`order-badge ${status}`}>
+                              {statusLabel}
+                            </span>
+                          </div>
+                          <span className="order-meta">
+                            {formatPrice(order.amount)}
+                            {formatDate(order.createdAt)
+                              ? ` · ${formatDate(order.createdAt)}`
+                              : ''}
+                          </span>
+                          <span className="order-ref">
+                            {order.reference
+                              ? `Ref: ${order.reference}`
+                              : order.reason || 'Payment not completed'}
+                          </span>
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
               </>
             )}

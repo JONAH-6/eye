@@ -7,6 +7,13 @@ export const ONLINE_WINDOW_MS = 3 * 60 * 1000
 export const formatMoney = (value) =>
   `${CURRENCY_SYMBOL}${Number(value || 0).toLocaleString()}`
 
+export const paymentStatusLabel = (status) => {
+  if (status === 'successful') return 'Paid'
+  if (status === 'cancelled') return 'Cancelled'
+  if (status === 'failed') return 'Failed'
+  return 'Pending'
+}
+
 export const formatDate = (ts) => {
   const d = ts?.toDate?.()
   if (!d) return '—'

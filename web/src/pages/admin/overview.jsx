@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatMoney,
   isOnlineNow,
+  paymentStatusLabel,
   sortByCreatedDesc,
   timeAgo,
 } from '../../lib/admin'
@@ -54,7 +55,10 @@ const Overview = () => {
       (r) => (r.status || 'pending') !== 'resolved'
     ).length
     const liveProducts = courses.filter((c) => c.published !== false).length
-    return { revenue, online, pending, liveProducts }
+    const issues = orders.filter(
+      (o) => o.status === 'cancelled' || o.status === 'failed'
+    ).length
+    return { revenue, online, pending, liveProducts, issues }
   }, [orders, users, requests, courses, now])
 
   const recentOrders = useMemo(
@@ -98,6 +102,12 @@ const Overview = () => {
           <span className="adm-stat-hint">
             {orders.length} {orders.length === 1 ? 'order' : 'orders'} total
           </span>
+        </article>
+
+        <article className="adm-stat-card">
+          <span className="adm-stat-label">Payment issues</span>
+          <strong className="adm-stat-value">{stats.issues}</strong>
+          <span className="adm-stat-hint">Cancelled or failed attempts</span>
         </article>
 
         <article className="adm-stat-card">
@@ -151,6 +161,7 @@ const Overview = () => {
                     <th>Customer</th>
                     <th>Course</th>
                     <th>Amount</th>
+                    <th>Status</th>
                     <th>Date</th>
                   </tr>
                 </thead>
@@ -161,6 +172,15 @@ const Overview = () => {
                       <td className="adm-ellipsis">{order.courseTitle}</td>
                       <td className="adm-strong">
                         {formatMoney(order.amount)}
+                      </td>
+                      <td>
+                        <span
+                          className={`adm-badge ${
+                            order.status || 'pending'
+                          }`}
+                        >
+                          {paymentStatusLabel(order.status)}
+                        </span>
                       </td>
                       <td className="adm-muted">
                         {formatDateTime(order.createdAt)}

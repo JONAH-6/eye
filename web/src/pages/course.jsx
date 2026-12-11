@@ -110,7 +110,6 @@ const Course = () => {
         },
         onClose: () => {
           setPayLoading(false)
-          setPayError('Payment window closed before completing.')
         },
         onError: (msg) => {
           setPayLoading(false)
@@ -149,7 +148,6 @@ const Course = () => {
   if (!gallery.length && course.imageUrl) gallery.push(course.imageUrl)
   const safeImage = Math.min(activeImage, Math.max(0, gallery.length - 1))
   const activeUrl = gallery[safeImage] || ''
-
   return (
     <>
       <PageTransition>
