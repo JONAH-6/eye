@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { useNavigate } from 'react-router-dom'
 
@@ -11,6 +11,20 @@ const clips = (folder, count = 5) =>
     { length: count },
     (_, index) => `/videos/${folder}/${index + 1}.mp4`
   )
+
+const heroSlides = [
+  'monetize your account.',
+  'make movies.',
+  'make comedy movies.',
+  'create celebrity content.',
+  'tell sad stories.',
+]
+
+const heroSlideReducer = (state, next) => ({
+  current:
+    typeof next === 'function' ? next(state.current) : next,
+  previous: state.current,
+})
 
 const videoCategories = [
   {
@@ -103,10 +117,29 @@ const LoopVideo = ({ src, label, onLearn }) => {
 const Login = () => {
   const { user, signInWithGoogle, loading, blockedMessage } = useAuth()
   const navigate = useNavigate()
+  const [{ current: heroSlide, previous: previousHeroSlide }, setHeroSlide] =
+    useReducer(heroSlideReducer, {
+      current: 0,
+      previous: heroSlides.length - 1,
+    })
 
   useEffect(() => {
     if (!loading && user) navigate('/', { replace: true })
   }, [user, loading, navigate])
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)'
+    )?.matches
+
+    if (reduceMotion) return undefined
+
+    const timer = window.setInterval(() => {
+      setHeroSlide((current) => (current + 1) % heroSlides.length)
+    }, 3800)
+
+    return () => window.clearInterval(timer)
+  }, [heroSlide])
 
   const start = () => {
     if (!loading) signInWithGoogle()
@@ -134,7 +167,7 @@ const Login = () => {
               onClick={start}
               disabled={loading}
             >
-              Get started
+              Sign up
             </button>
           </div>
         </header>
@@ -154,14 +187,54 @@ const Login = () => {
             </div>
             <span className="welcome-hero-scrim" aria-hidden="true" />
             <div className="welcome-container welcome-hero-inner">
-              <span className="welcome-eyebrow">AI animation school</span>
-              <h1>Learn AI animation, frame by frame.</h1>
+              <h1 className="welcome-headline">
+                <span className="welcome-headline-kicker">
+                  Learn how to use AI to
+                </span>
+                <span className="welcome-headline-slider">
+                  {heroSlides.map((slide, index) => {
+                    const state =
+                      index === heroSlide
+                        ? 'active'
+                        : index === previousHeroSlide
+                          ? 'past'
+                          : 'next'
+
+                    return (
+                      <span
+                        key={slide}
+                        className="welcome-slide"
+                        data-state={state}
+                        aria-hidden={state !== 'active'}
+                      >
+                        {slide}
+                      </span>
+                    )
+                  })}
+                </span>
+              </h1>
+              <div
+                className="welcome-slide-dots"
+                role="group"
+                aria-label="Hero highlights"
+              >
+                {heroSlides.map((slide, index) => (
+                  <button
+                    key={slide}
+                    type="button"
+                    className={`welcome-slide-dot${
+                      index === heroSlide ? ' is-active' : ''
+                    }`}
+                    onClick={() => {
+                      if (index !== heroSlide) setHeroSlide(index)
+                    }}
+                    aria-label={`Show: ${slide}`}
+                    aria-current={index === heroSlide ? 'true' : undefined}
+                  />
+                ))}
+              </div>
               <p className="welcome-tagline">
                 Short courses. Real workflows. Your own pace.
-              </p>
-              <p className="welcome-lead">
-                Watch sample loops in every style, then learn how they are
-                made. Buy once and keep access.
               </p>
 
               {blockedMessage && (
@@ -186,21 +259,11 @@ const Login = () => {
                     src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
                     alt=""
                   />
-                  Start learning
+                  Sign up with Google
                 </button>
                 <a className="welcome-ghost" href="#showcase">
                   Browse the reels
                 </a>
-              </div>
-
-              <p className="welcome-note">
-                Sign in with Google to buy and keep courses.
-              </p>
-
-              <div className="welcome-trust">
-                <span>Google sign-in</span>
-                <span>One-time purchase</span>
-                <span>Lifetime access</span>
               </div>
             </div>
           </section>
@@ -245,8 +308,8 @@ const Login = () => {
 
           <section className="welcome-final">
             <div className="welcome-container welcome-final-inner">
-              <h2>Ready when you are.</h2>
-              <p>Sign in with Google. Your courses stay in your library.</p>
+              <h2>Your next scene starts here.</h2>
+              <p>Join {PLATFORM_NAME} and turn AI into your creative edge.</p>
               <button
                 type="button"
                 className="google-btn"
@@ -257,34 +320,70 @@ const Login = () => {
                   src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
                   alt=""
                 />
-                Continue with Google
+                Sign up with Google
               </button>
+            </div>
+
+            <div className="welcome-final-marquee" aria-hidden="true">
+              <div className="welcome-final-track">
+                {[0, 1].map((group) => (
+                  <div className="welcome-final-group" key={group}>
+                    {[
+                      'AI Movies',
+                      'Comedy',
+                      'Celebrity Content',
+                      'Sad Story',
+                      'Monetization',
+                    ].map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         </main>
 
         <footer className="welcome-footer">
-          <div className="welcome-container welcome-footer-inner">
-            <span className="brand welcome-brand">
-              <span className="brand-mark" aria-hidden="true">
-                ✦
-              </span>
-              <span className="brand-word">{PLATFORM_NAME}</span>
-            </span>
+          <span className="welcome-footer-word" aria-hidden="true">
+            {PLATFORM_NAME}
+          </span>
+          <div className="welcome-container">
+            <div className="welcome-footer-top">
+              <div className="welcome-footer-brand">
+                <span className="brand welcome-brand">
+                  <span className="brand-mark" aria-hidden="true">
+                    ✦
+                  </span>
+                  <span className="brand-word">{PLATFORM_NAME}</span>
+                </span>
+                <p>Learn AI. Make stories. Get paid.</p>
+              </div>
 
-            <p>
-              ©{' '}
-              <span
-                className="secret-admin-link"
-                onClick={() => navigate('/admin')}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && navigate('/admin')}
-              >
-                2026
-              </span>{' '}
-              {PLATFORM_NAME}
-            </p>
+              <nav className="welcome-footer-links" aria-label="Footer">
+                <a href="#showcase">Showcase</a>
+                <button type="button" onClick={start} disabled={loading}>
+                  Sign up
+                </button>
+              </nav>
+            </div>
+
+            <div className="welcome-footer-bottom">
+              <p>
+                ©{' '}
+                <span
+                  className="secret-admin-link"
+                  onClick={() => navigate('/admin')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === 'Enter' && navigate('/admin')}
+                >
+                  2026
+                </span>{' '}
+                {PLATFORM_NAME}
+              </p>
+              <p>Built for creators.</p>
+            </div>
           </div>
         </footer>
       </div>
