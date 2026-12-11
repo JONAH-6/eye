@@ -91,13 +91,12 @@ export const payForCourse = async ({
           },
         ],
       },
-      callback: async (response) => {
-        try {
-          await saveOrder({ course, user, reference: response.reference })
-        } catch (error) {
-          console.error('Could not save order:', error)
-        }
-        onSuccess?.(response)
+      callback: (response) => {
+        saveOrder({ course, user, reference: response.reference })
+          .catch((error) => {
+            console.error('Could not save order:', error)
+          })
+          .then(() => onSuccess?.(response))
       },
       onClose: () => onClose?.(),
     })
