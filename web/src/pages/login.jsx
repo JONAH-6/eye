@@ -6,8 +6,11 @@ import PageTransition from '../components/PageTransition'
 import { PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
 
-const clips = (folder) =>
-  Array.from({ length: 5 }, (_, index) => `/videos/${folder}/${index + 1}.mp4`)
+const clips = (folder, count = 5) =>
+  Array.from(
+    { length: count },
+    (_, index) => `/videos/${folder}/${index + 1}.mp4`
+  )
 
 const videoCategories = [
   {
@@ -18,7 +21,7 @@ const videoCategories = [
   {
     key: 'movie',
     title: 'Movie',
-    videos: clips('movie'),
+    videos: clips('movie', 3),
   },
   {
     key: 'comedy',
