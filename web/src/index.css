@@ -3981,6 +3981,8 @@ img {
   }
 
   .activity-ticker {
+    width: calc(100% + 22px);
+    max-width: none;
     margin: 0 -11px;
   }
 
