@@ -8,7 +8,7 @@ import {
   serverTimestamp,
   where,
 } from 'firebase/firestore'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import AppBackground from '../components/AppBackground'
 import BrandLoader from '../components/BrandLoader'
@@ -306,6 +306,7 @@ const SkeletonGrid = () => (
 const Marketplace = () => {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const wallpaper = useWallpaper()
 
   const [courses, setCourses] = useState([])
@@ -334,8 +335,20 @@ const Marketplace = () => {
   useEffect(() => () => clearTimeout(toastTimer.current), [])
 
   useEffect(() => {
-    if (!loading && !user) navigate('/login', { replace: true })
-  }, [user, loading, navigate])
+    if (loading || user) return
+
+    const returnTo = `${location.pathname}${location.search}${location.hash}`
+    navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, {
+      replace: true,
+    })
+  }, [
+    user,
+    loading,
+    navigate,
+    location.pathname,
+    location.search,
+    location.hash,
+  ])
 
   useEffect(() => {
     if (!user) return

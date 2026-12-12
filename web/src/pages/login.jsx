@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 
-import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import PageTransition from '../components/PageTransition'
 import { PLATFORM_NAME } from '../config'
@@ -11,6 +12,10 @@ const clips = (folder, count = 5) =>
     { length: count },
     (_, index) => `/videos/${folder}/${index + 1}.mp4`
   )
+
+const GOOGLE_ICON_URL =
+  'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg'
+const QUICK_SIGNUP_DELAY_MS = 5000
 
 const heroSlides = [
   'monetize your account.',
@@ -48,6 +53,35 @@ const videoCategories = [
     videos: clips('sad-story'),
   },
 ]
+
+const getSafeReturnTo = (value) => {
+  if (typeof value !== 'string' || !value.startsWith('/')) return '/'
+  if (value.startsWith('//') || value.startsWith('/\\')) return '/'
+  if (
+    value === '/login' ||
+    value.startsWith('/login?') ||
+    value.startsWith('/login#')
+  ) {
+    return '/'
+  }
+  return value
+}
+
+const getSignUpErrorMessage = (error) => {
+  switch (error?.code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-up was cancelled. Tap the button to try again.'
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google window. Allow popups and try again.'
+    case 'auth/unauthorized-domain':
+      return 'This site is not authorized for Google sign-in. Please contact support.'
+    case 'auth/network-request-failed':
+      return 'Network error. Check your connection and try again.'
+    default:
+      return 'Could not sign up with Google. Please try again.'
+  }
+}
 
 const LoopVideo = ({ src, label, onLearn }) => {
   const videoRef = useRef(null)
@@ -117,15 +151,35 @@ const LoopVideo = ({ src, label, onLearn }) => {
 const Login = () => {
   const { user, signInWithGoogle, loading, blockedMessage } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [{ current: heroSlide, previous: previousHeroSlide }, setHeroSlide] =
     useReducer(heroSlideReducer, {
       current: 0,
       previous: heroSlides.length - 1,
     })
+  const [quickSignupOpen, setQuickSignupOpen] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
+  const [signUpError, setSignUpError] = useState('')
+
+  const params = new URLSearchParams(location.search)
+  const returnTo = getSafeReturnTo(params.get('returnTo'))
 
   useEffect(() => {
-    if (!loading && user) navigate('/', { replace: true })
-  }, [user, loading, navigate])
+    if (!loading && user) navigate(returnTo, { replace: true })
+  }, [user, loading, navigate, returnTo])
+
+  useEffect(() => {
+    if (loading || user) {
+      setQuickSignupOpen(false)
+      return undefined
+    }
+
+    const timer = window.setTimeout(() => {
+      setQuickSignupOpen(true)
+    }, QUICK_SIGNUP_DELAY_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [loading, user])
 
   useEffect(() => {
     const reduceMotion = window.matchMedia?.(
@@ -141,8 +195,39 @@ const Login = () => {
     return () => window.clearInterval(timer)
   }, [heroSlide])
 
-  const start = () => {
-    if (!loading) signInWithGoogle()
+  const start = async () => {
+    if (loading || signingIn) return
+
+    setSignUpError('')
+    setSigningIn(true)
+
+    try {
+      const result = await signInWithGoogle()
+      if (result) setQuickSignupOpen(false)
+    } catch (error) {
+      console.error('Google sign-up failed:', error?.code || 'unknown')
+      setSignUpError(getSignUpErrorMessage(error))
+    } finally {
+      setSigningIn(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!quickSignupOpen) return undefined
+
+    const handleKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      setQuickSignupOpen(false)
+      setSignUpError('')
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [quickSignupOpen])
+
+  const dismissQuickSignup = () => {
+    setQuickSignupOpen(false)
+    setSignUpError('')
   }
 
   return (
@@ -164,8 +249,8 @@ const Login = () => {
             <button
               type="button"
               className="welcome-start"
-              onClick={start}
-              disabled={loading}
+              onClick={() => start()}
+              disabled={loading || signingIn}
             >
               Sign up
             </button>
@@ -248,15 +333,21 @@ const Login = () => {
                 </div>
               )}
 
+              {signUpError && !quickSignupOpen && (
+                <div className="error-msg login-auth-error" role="alert">
+                  {signUpError}
+                </div>
+              )}
+
               <div className="welcome-cta">
                 <button
                   type="button"
                   className="google-btn welcome-google"
-                  onClick={start}
-                  disabled={loading}
+                  onClick={() => start()}
+                  disabled={loading || signingIn}
                 >
                   <img
-                    src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                    src={GOOGLE_ICON_URL}
                     alt=""
                   />
                   Sign up with Google
@@ -296,7 +387,7 @@ const Login = () => {
                           key={src}
                           src={src}
                           label={category.title}
-                          onLearn={start}
+                          onLearn={() => start()}
                         />
                       ))}
                     </div>
@@ -313,11 +404,11 @@ const Login = () => {
               <button
                 type="button"
                 className="google-btn"
-                onClick={start}
-                disabled={loading}
+                onClick={() => start()}
+                disabled={loading || signingIn}
               >
                 <img
-                  src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                  src={GOOGLE_ICON_URL}
                   alt=""
                 />
                 Sign up with Google
@@ -362,7 +453,7 @@ const Login = () => {
 
               <nav className="welcome-footer-links" aria-label="Footer">
                 <a href="#showcase">Showcase</a>
-                <button type="button" onClick={start} disabled={loading}>
+                <button type="button" onClick={() => start()} disabled={loading || signingIn}>
                   Sign up
                 </button>
               </nav>
@@ -387,6 +478,60 @@ const Login = () => {
           </div>
         </footer>
       </div>
+
+      {quickSignupOpen && !user &&
+        createPortal(
+          <div className="modal-backdrop quick-signup-backdrop">
+            <div
+              className="modal quick-signup-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="quick-signup-title"
+            >
+              <button
+                type="button"
+                className="checkout-close quick-signup-close"
+                onClick={dismissQuickSignup}
+                aria-label="Close sign up prompt"
+              >
+                ×
+              </button>
+              <h3 id="quick-signup-title">Sign up in one click</h3>
+              <p className="modal-sub">
+                Continue with Google. No password to remember.
+              </p>
+
+              {blockedMessage && (
+                <p className="error-msg" role="alert">
+                  {blockedMessage}
+                </p>
+              )}
+              {signUpError && (
+                <p className="error-msg" role="alert">
+                  {signUpError}
+                </p>
+              )}
+
+              <button
+                type="button"
+                className="google-btn"
+                onClick={() => start()}
+                disabled={loading || signingIn}
+              >
+                <img src={GOOGLE_ICON_URL} alt="" />
+                {signingIn ? 'Opening Google…' : 'Continue with Google'}
+              </button>
+              <button
+                type="button"
+                className="quick-signup-dismiss"
+                onClick={dismissQuickSignup}
+              >
+                Maybe later
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </PageTransition>
   )
 }

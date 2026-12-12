@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { doc, onSnapshot } from 'firebase/firestore'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import BrandLoader from '../components/BrandLoader'
 import PageTransition from '../components/PageTransition'
@@ -19,6 +19,7 @@ const formatPrice = (value) => {
 const Course = () => {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, loading: authLoading } = useAuth()
 
   const [course, setCourse] = useState(null)
@@ -31,8 +32,20 @@ const Course = () => {
   const [activeImage, setActiveImage] = useState(0)
 
   useEffect(() => {
-    if (!authLoading && !user) navigate('/login', { replace: true })
-  }, [user, authLoading, navigate])
+    if (authLoading || user) return
+
+    const returnTo = `${location.pathname}${location.search}${location.hash}`
+    navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, {
+      replace: true,
+    })
+  }, [
+    user,
+    authLoading,
+    navigate,
+    location.pathname,
+    location.search,
+    location.hash,
+  ])
 
   useEffect(() => {
     if (user?.email) setEmail((prev) => prev || user.email)
