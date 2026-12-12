@@ -236,9 +236,6 @@ const Login = () => {
         <header className="welcome-nav">
           <div className="welcome-container welcome-nav-inner">
             <a className="brand welcome-brand" href="#top">
-              <span className="brand-mark" aria-hidden="true">
-                ✦
-              </span>
               <span className="brand-word">{PLATFORM_NAME}</span>
             </a>
 
@@ -443,9 +440,6 @@ const Login = () => {
             <div className="welcome-footer-top">
               <div className="welcome-footer-brand">
                 <span className="brand welcome-brand">
-                  <span className="brand-mark" aria-hidden="true">
-                    ✦
-                  </span>
                   <span className="brand-word">{PLATFORM_NAME}</span>
                 </span>
                 <p>Learn AI. Make stories. Get paid.</p>
