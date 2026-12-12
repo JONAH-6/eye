@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import AppBackground from '../components/AppBackground'
 import BrandLoader from '../components/BrandLoader'
+import CopyLinkButton from '../components/CopyLinkButton'
 import PageTransition from '../components/PageTransition'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
@@ -241,7 +242,15 @@ const ChevronRight = () => (
   </svg>
 )
 
-const ProductCard = ({ course, trending, fresh, index = 0, onOpen, onBuy }) => {
+const ProductCard = ({
+  course,
+  trending,
+  fresh,
+  index = 0,
+  onOpen,
+  onBuy,
+  onCopyLink,
+}) => {
   const cover = course.images?.[0] || course.imageUrl
 
   return (
@@ -267,6 +276,11 @@ const ProductCard = ({ course, trending, fresh, index = 0, onOpen, onBuy }) => {
         )}
         {trending && <span className="trend-badge">Trending</span>}
         {fresh && !trending && <span className="new-badge">New</span>}
+        <CopyLinkButton
+          courseId={course.id}
+          className="product-copy"
+          onCopied={onCopyLink}
+        />
       </div>
 
       <div className="product-body">
@@ -460,6 +474,10 @@ const Marketplace = () => {
       onClose: () => flash('Payment cancelled.'),
       onError: (msg) => flash(msg),
     })
+  }
+
+  const handleCopyLink = (ok) => {
+    flash(ok ? 'Product link copied.' : 'Could not copy link. Please try again.')
   }
 
   if (loading || !user) {
@@ -679,6 +697,7 @@ const Marketplace = () => {
                           index={i}
                           onOpen={openCourse}
                           onBuy={handleBuy}
+                          onCopyLink={handleCopyLink}
                         />
                       ))}
                     </div>
@@ -699,6 +718,7 @@ const Marketplace = () => {
                           index={i}
                           onOpen={openCourse}
                           onBuy={handleBuy}
+                          onCopyLink={handleCopyLink}
                         />
                       ))}
                     </div>

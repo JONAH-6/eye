@@ -5,6 +5,7 @@ import { doc, onSnapshot } from 'firebase/firestore'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import BrandLoader from '../components/BrandLoader'
+import CopyLinkButton from '../components/CopyLinkButton'
 import PageTransition from '../components/PageTransition'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
@@ -30,22 +31,6 @@ const Course = () => {
   const [payError, setPayError] = useState('')
   const [paid, setPaid] = useState(false)
   const [activeImage, setActiveImage] = useState(0)
-
-  useEffect(() => {
-    if (authLoading || user) return
-
-    const returnTo = `${location.pathname}${location.search}${location.hash}`
-    navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, {
-      replace: true,
-    })
-  }, [
-    user,
-    authLoading,
-    navigate,
-    location.pathname,
-    location.search,
-    location.hash,
-  ])
 
   useEffect(() => {
     if (user?.email) setEmail((prev) => prev || user.email)
@@ -77,7 +62,7 @@ const Course = () => {
   }, [checkoutOpen, payLoading])
 
   useEffect(() => {
-    if (!id || !user) return
+    if (!id) return undefined
     const unsub = onSnapshot(
       doc(db, 'courses', id),
       (snap) => {
@@ -90,9 +75,17 @@ const Course = () => {
       }
     )
     return () => unsub()
-  }, [id, user])
+  }, [id])
 
   const openCheckout = () => {
+    if (authLoading) return
+
+    if (!user) {
+      const returnTo = `${location.pathname}${location.search}${location.hash}`
+      navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`)
+      return
+    }
+
     setPayError('')
     setCheckoutOpen(true)
     preloadPaystack()
@@ -135,10 +128,6 @@ const Course = () => {
     }
   }
 
-  if (authLoading || !user) {
-    return <BrandLoader label="Loading your course" />
-  }
-
   if (loading) {
     return <BrandLoader label="Loading course" />
   }
@@ -174,9 +163,27 @@ const Course = () => {
         >
           <span className="brand-word">{PLATFORM_NAME}</span>
         </div>
-        <button className="ghost-btn" onClick={() => navigate('/')}>
-          All products
-        </button>
+        <div className="course-header-actions">
+          <CopyLinkButton
+            courseId={course.id}
+            className="ghost-btn course-copy"
+            showLabel
+          />
+          <button
+            className="ghost-btn"
+            onClick={() => {
+              if (user) {
+                navigate('/')
+                return
+              }
+
+              const returnTo = `${location.pathname}${location.search}${location.hash}`
+              navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`)
+            }}
+          >
+            {user ? 'All products' : 'Sign in'}
+          </button>
+        </div>
       </header>
 
       <main className="course-detail">
@@ -259,8 +266,9 @@ const Course = () => {
             type="button"
             className="buy-btn"
             onClick={openCheckout}
+            disabled={authLoading}
           >
-            Buy this course
+            {user ? 'Buy this course' : 'Sign up to buy'}
           </button>
         </div>
       )}

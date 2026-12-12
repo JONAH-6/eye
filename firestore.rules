@@ -23,9 +23,11 @@ service cloud.firestore {
       return isSignedIn() && !isBlocked();
     }
 
-    // Courses: only active signed-in users can browse; ONLY the admin can edit.
+    // Courses: published courses are publicly viewable for shared links.
+    // Drafts are visible to the admin only; ONLY the admin can edit.
     match /courses/{courseId} {
-      allow read: if isActive();
+      allow read: if isAdmin()
+        || resource.data.get('published', true) != false;
       allow create, update, delete: if isAdmin();
     }
 

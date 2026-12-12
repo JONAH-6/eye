@@ -14,6 +14,7 @@ import AdminPager from '../../components/AdminPager'
 import { useAuth } from '../../context/authcontext'
 import { db } from '../../firebase'
 import { formatMoney, pageSlice, sortByCreatedDesc } from '../../lib/admin'
+import { copyCourseLink } from '../../lib/share'
 
 const PAGE_SIZE = 20
 
@@ -501,6 +502,22 @@ const Products = () => {
                             }}
                           >
                             Edit
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="adm-menu-item"
+                            onClick={async () => {
+                              setOpenMenu(null)
+                              const copied = await copyCourseLink(course.id)
+                              flash(
+                                copied
+                                  ? 'Product link copied.'
+                                  : 'Could not copy link. Please try again.'
+                              )
+                            }}
+                          >
+                            Copy link
                           </button>
                           <button
                             type="button"

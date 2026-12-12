@@ -149,6 +149,32 @@ img {
   font-weight: 800;
 }
 
+.buy-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.copy-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.copy-link-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.copy-link-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 .ghost-btn {
   background: transparent;
   border: 1px solid var(--line);
@@ -2218,6 +2244,37 @@ img {
   background: var(--cream-2);
 }
 
+.product-copy {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: rgba(10, 10, 11, 0.62);
+  color: var(--cream);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.65);
+  transition: background 0.18s ease, color 0.18s ease,
+    border-color 0.18s ease, transform 0.18s ease;
+}
+
+.product-copy:hover,
+.product-copy.is-copied {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.product-copy.is-copied {
+  box-shadow: 0 10px 24px -8px rgba(212, 175, 55, 0.8);
+}
+
 .product-cover {
   display: block;
   width: 100%;
@@ -2925,6 +2982,24 @@ img {
   background: var(--cream);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 10px 30px -26px rgba(20, 20, 20, 0.35);
+}
+
+.course-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.course-copy {
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.course-copy svg {
+  width: 15px;
+  height: 15px;
 }
 
 .course-detail {
@@ -4119,6 +4194,25 @@ img {
 
   .market-header {
     padding: 12px 16px;
+  }
+
+  .course-header-actions {
+    gap: 6px;
+  }
+
+  .course-copy {
+    padding: 10px 12px;
+  }
+
+  .course-copy span {
+    display: none;
+  }
+
+  .product-copy {
+    right: 8px;
+    bottom: 8px;
+    width: 30px;
+    height: 30px;
   }
 
   /* Login */
