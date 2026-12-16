@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import BrandLoader from '../components/BrandLoader'
 import CopyLinkButton from '../components/CopyLinkButton'
+import CourseVideo from '../components/CourseVideo'
 import PageTransition from '../components/PageTransition'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
@@ -229,6 +230,13 @@ const Course = () => {
                   <img src={url} alt="" draggable={false} />
                 </button>
               ))}
+            </div>
+          )}
+
+          {course.videoUrl && (
+            <div className="course-video-block">
+              <p className="hero-eyebrow">Course preview</p>
+              <CourseVideo url={course.videoUrl} poster={activeUrl} />
             </div>
           )}
         </div>

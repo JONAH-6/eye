@@ -367,13 +367,18 @@ const Products = () => {
               + Add another image
             </button>
 
-            <label>Course video / content URL (optional)</label>
+            <label>Course preview video URL (optional)</label>
             <input
               type="url"
               value={form.videoUrl}
               onChange={setField('videoUrl')}
-              placeholder="https://…/lesson.mp4"
+              placeholder="https://youtu.be/… or https://…/preview.mp4"
             />
+            <p className="field-hint">
+              Paste a YouTube, Vimeo, or direct MP4 link. Use a short preview
+              video, not the full paid lesson. To upload a file, put it on
+              YouTube (Unlisted) or Cloudinary first, then paste the link here.
+            </p>
 
             <label className="checkbox-row">
               <input
