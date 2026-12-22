@@ -8,6 +8,7 @@ import BrandLoader from '../components/BrandLoader'
 import CopyLinkButton from '../components/CopyLinkButton'
 import CourseVideo from '../components/CourseVideo'
 import PageTransition from '../components/PageTransition'
+import PaymentSuccess from '../components/PaymentSuccess'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
 import { db } from '../firebase'
@@ -31,6 +32,7 @@ const Course = () => {
   const [email, setEmail] = useState(user?.email || '')
   const [payError, setPayError] = useState('')
   const [paid, setPaid] = useState(false)
+  const [paymentRef, setPaymentRef] = useState('')
   const [activeImage, setActiveImage] = useState(0)
 
   useEffect(() => {
@@ -110,9 +112,10 @@ const Course = () => {
         course,
         user,
         email,
-        onSuccess: () => {
+        onSuccess: (response) => {
           setPayLoading(false)
           setPaid(true)
+          setPaymentRef(response?.reference || '')
           setCheckoutOpen(false)
         },
         onClose: () => {
@@ -248,15 +251,6 @@ const Course = () => {
           <h1>{course.title}</h1>
           <p className="course-detail-price">{formatPrice(course.price)}</p>
           <p className="course-detail-desc">{course.description}</p>
-
-          {paid && (
-            <div className="paid-box">
-              <h3>Payment received</h3>
-              <p>
-                Thank you. This course is now in your <strong>History</strong>.
-              </p>
-            </div>
-          )}
         </div>
       </main>
       </div>
@@ -387,6 +381,14 @@ const Course = () => {
           </div>,
           document.body
         )}
+
+      {paid && (
+        <PaymentSuccess
+          course={course}
+          reference={paymentRef}
+          onBackHome={() => navigate('/')}
+        />
+      )}
     </>
   )
 }

@@ -14,6 +14,7 @@ import AppBackground from '../components/AppBackground'
 import BrandLoader from '../components/BrandLoader'
 import CopyLinkButton from '../components/CopyLinkButton'
 import PageTransition from '../components/PageTransition'
+import PaymentSuccess from '../components/PaymentSuccess'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
 import { db } from '../firebase'
@@ -334,6 +335,7 @@ const Marketplace = () => {
   const [sort, setSort] = useState('newest')
   const [sortOpen, setSortOpen] = useState(false)
   const [toast, setToast] = useState('')
+  const [paymentSuccess, setPaymentSuccess] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpText, setHelpText] = useState('')
   const [helpSending, setHelpSending] = useState(false)
@@ -469,8 +471,12 @@ const Marketplace = () => {
     payForCourse({
       course,
       user,
-      onSuccess: () =>
-        flash(`Payment successful — "${course.title}" is now in your History.`),
+      onSuccess: (response) => {
+        setPaymentSuccess({
+          course,
+          reference: response?.reference || '',
+        })
+      },
       onClose: () => flash('Payment cancelled.'),
       onError: (msg) => flash(msg),
     })
@@ -960,6 +966,19 @@ const Marketplace = () => {
           <span>Profile</span>
         </button>
       </nav>
+
+      {paymentSuccess && (
+        <PaymentSuccess
+          course={paymentSuccess.course}
+          reference={paymentSuccess.reference}
+          onBackHome={() => {
+            setPaymentSuccess(null)
+            setTab('shop')
+            navigate('/')
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
+      )}
     </div>
   )
 }

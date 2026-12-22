@@ -3215,22 +3215,234 @@ img {
   white-space: nowrap;
 }
 
-.paid-box {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 18px;
+/* ---------- Payment success screen ---------- */
+.payment-success-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 12, 12, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
-.paid-box h3 {
-  font-family: 'Playfair Display', Georgia, serif;
+.payment-success-card {
+  width: min(100%, 430px);
+  background: #fff;
+  border-radius: 28px;
+  padding: 34px 24px 26px;
+  text-align: center;
+  box-shadow: 0 30px 80px -18px rgba(0, 0, 0, 0.55);
+  animation: success-card-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.success-check {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+}
+
+.success-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(212, 175, 55, 0.35);
+  opacity: 0;
+  animation: success-ring 2s ease-out infinite;
+}
+
+.success-ring-2 {
+  animation-delay: 0.5s;
+}
+
+.success-check-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: success-pop 0.45s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.success-check-circle {
+  fill: #fffdf6;
+  stroke: var(--gold);
+  stroke-width: 4;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: success-draw 0.65s 0.1s ease-out forwards;
+}
+
+.success-check-path {
+  fill: none;
+  stroke: #128c4a;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: success-draw 0.5s 0.65s ease-out forwards;
+}
+
+.success-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-deep);
   margin-bottom: 8px;
 }
 
-.paid-box p {
+.payment-success-card h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.success-course {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.success-copy {
+  max-width: 320px;
+  margin: 0 auto;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.success-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.success-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease,
+    border-color 0.15s ease, color 0.15s ease;
+}
+
+.success-btn:active {
+  transform: scale(0.985);
+}
+
+.success-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.success-btn-wa {
+  background: #128c4a;
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgba(18, 140, 74, 0.9);
+}
+
+.success-btn-wa:hover {
+  background: #0f7a3f;
+}
+
+.success-btn-home {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.success-btn-home:hover {
+  border-color: var(--gold);
+  color: var(--gold-deep);
+}
+
+.success-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes success-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes success-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes success-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.78);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-success-card,
+  .success-check-svg,
+  .success-check-circle,
+  .success-check-path,
+  .success-ring {
+    animation: none;
+  }
+
+  .success-check-circle,
+  .success-check-path {
+    stroke-dashoffset: 0;
+  }
+
+  .success-ring {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .payment-success-card {
+    padding: 30px 18px 22px;
+  }
 }
 
 /* ---------- Checkout modal ---------- */
