@@ -5793,3 +5793,20 @@ img {
     font-size: 13px;
   }
 }
+.quick-signup-alt {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  color: #1a7f45;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.quick-signup-alt:hover {
+  color: var(--ink);
+}
+
+.quick-signup-modal .error-msg {
+  margin-top: 12px;
+}

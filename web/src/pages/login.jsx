@@ -6,6 +6,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import PageTransition from '../components/PageTransition'
 import { PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
+import {
+  getGoogleAuthErrorMessage,
+  shouldUseRedirectFallback,
+} from '../lib/authErrors'
 import { isInAppBrowser } from '../lib/browser'
 import { getGeneralInquiryUrl } from '../lib/whatsapp'
 
@@ -67,25 +71,6 @@ const getSafeReturnTo = (value) => {
     return '/'
   }
   return value
-}
-
-const getSignUpErrorMessage = (error) => {
-  switch (error?.code) {
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return 'Google sign-up was cancelled. Tap the button to try again.'
-    case 'auth/popup-blocked':
-      return 'Your browser blocked the Google window. Allow popups and try again, or use WhatsApp to buy.'
-    case 'auth/operation-not-supported-in-this-environment':
-    case 'auth/web-storage-unsupported':
-      return 'This browser blocks Google sign-up. Open the page in Chrome or Safari, or use WhatsApp to buy.'
-    case 'auth/unauthorized-domain':
-      return 'This site is not authorized for Google sign-in. Please contact support.'
-    case 'auth/network-request-failed':
-      return 'Network error. Check your connection and try again.'
-    default:
-      return 'Could not sign up with Google. Please try again.'
-  }
 }
 
 const LoopVideo = ({ src, label, onLearn }) => {
@@ -184,7 +169,7 @@ const Login = () => {
 
   useEffect(() => {
     if (!authError) return
-    setSignUpError(getSignUpErrorMessage(authError))
+    setSignUpError(getGoogleAuthErrorMessage(authError))
     clearAuthError()
   }, [authError, clearAuthError])
 
@@ -228,12 +213,7 @@ const Login = () => {
       const code = error?.code || 'unknown'
       console.error('Google sign-up failed:', code)
 
-      const canRedirect =
-        !inAppBrowser &&
-        (code === 'auth/popup-blocked' ||
-          code === 'auth/operation-not-supported-in-this-environment')
-
-      if (canRedirect) {
+      if (shouldUseRedirectFallback(error, inAppBrowser)) {
         try {
           await signInWithGoogleRedirect()
           return
@@ -242,12 +222,12 @@ const Login = () => {
             'Google redirect sign-up failed:',
             redirectError?.code || 'unknown'
           )
-          setSignUpError(getSignUpErrorMessage(redirectError))
+          setSignUpError(getGoogleAuthErrorMessage(redirectError))
           return
         }
       }
 
-      setSignUpError(getSignUpErrorMessage(error))
+      setSignUpError(getGoogleAuthErrorMessage(error))
     } finally {
       setSigningIn(false)
     }

@@ -12,9 +12,17 @@ import PaymentSuccess from '../components/PaymentSuccess'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
 import { db } from '../firebase'
+import {
+  getGoogleAuthErrorMessage,
+  shouldUseRedirectFallback,
+} from '../lib/authErrors'
 import { isInAppBrowser } from '../lib/browser'
 import { payForCourse, preloadPaystack } from '../lib/paystack'
 import { getCourseInquiryUrl } from '../lib/whatsapp'
+
+const GOOGLE_ICON_URL =
+  'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg'
+const PENDING_CHECKOUT_KEY = 'ilearn_pending_checkout'
 
 const formatPrice = (value) => {
   const n = Number(value) || 0
@@ -25,7 +33,12 @@ const Course = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, loading: authLoading } = useAuth()
+  const {
+    user,
+    loading: authLoading,
+    signInWithGoogle,
+    signInWithGoogleRedirect,
+  } = useAuth()
 
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -37,6 +50,10 @@ const Course = () => {
   const [paymentRef, setPaymentRef] = useState('')
   const [activeImage, setActiveImage] = useState(0)
   const [inAppBrowser] = useState(() => isInAppBrowser())
+  const [signupOpen, setSignupOpen] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
+  const [signUpError, setSignUpError] = useState('')
+  const [pendingCheckout, setPendingCheckout] = useState(false)
 
   useEffect(() => {
     if (user?.email) setEmail((prev) => prev || user.email)
@@ -45,6 +62,53 @@ const Course = () => {
   useEffect(() => {
     setActiveImage(0)
   }, [course?.id])
+
+  useEffect(() => {
+    if (!user || !pendingCheckout) return
+    setPendingCheckout(false)
+    setSignupOpen(false)
+    setSignUpError('')
+    setPayError('')
+    setCheckoutOpen(true)
+    preloadPaystack()
+  }, [user, pendingCheckout])
+
+  useEffect(() => {
+    if (!id || authLoading) return
+
+    if (!user) {
+      window.sessionStorage.removeItem(PENDING_CHECKOUT_KEY)
+      return
+    }
+
+    if (window.sessionStorage.getItem(PENDING_CHECKOUT_KEY) === id) {
+      window.sessionStorage.removeItem(PENDING_CHECKOUT_KEY)
+      setPayError('')
+      setCheckoutOpen(true)
+      preloadPaystack()
+    }
+  }, [id, authLoading, user])
+
+  useEffect(() => {
+    if (!signupOpen) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKey = (event) => {
+      if (event.key === 'Escape' && !signingIn) {
+        setSignupOpen(false)
+        setSignUpError('')
+      }
+    }
+
+    window.addEventListener('keydown', handleKey)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKey)
+    }
+  }, [signupOpen, signingIn])
 
   useEffect(() => {
     if (!checkoutOpen) return undefined
@@ -87,14 +151,58 @@ const Course = () => {
     if (authLoading) return
 
     if (!user) {
-      const returnTo = `${location.pathname}${location.search}${location.hash}`
-      navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`)
+      setSignUpError('')
+      setSignupOpen(true)
       return
     }
 
     setPayError('')
     setCheckoutOpen(true)
     preloadPaystack()
+  }
+
+  const closeSignup = () => {
+    if (signingIn) return
+    setSignupOpen(false)
+    setSignUpError('')
+  }
+
+  const handleSignup = async () => {
+    if (authLoading || signingIn) return
+
+    setSignUpError('')
+    setSigningIn(true)
+
+    try {
+      const result = await signInWithGoogle()
+      if (result) {
+        setPendingCheckout(true)
+        setSignupOpen(false)
+      }
+    } catch (error) {
+      const code = error?.code || 'unknown'
+      console.error('Google sign-up failed:', code)
+
+      if (shouldUseRedirectFallback(error, inAppBrowser)) {
+        try {
+          window.sessionStorage.setItem(PENDING_CHECKOUT_KEY, id)
+          await signInWithGoogleRedirect()
+          return
+        } catch (redirectError) {
+          window.sessionStorage.removeItem(PENDING_CHECKOUT_KEY)
+          console.error(
+            'Google redirect sign-up failed:',
+            redirectError?.code || 'unknown'
+          )
+          setSignUpError(getGoogleAuthErrorMessage(redirectError))
+          return
+        }
+      }
+
+      setSignUpError(getGoogleAuthErrorMessage(error))
+    } finally {
+      setSigningIn(false)
+    }
   }
 
   const closeCheckout = () => {
@@ -304,6 +412,96 @@ const Course = () => {
           </div>
         </div>
       )}
+
+      {signupOpen &&
+        !user &&
+        createPortal(
+          <div
+            className="modal-backdrop quick-signup-backdrop"
+            onClick={closeSignup}
+          >
+            <div
+              className="modal quick-signup-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="course-signup-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="checkout-close quick-signup-close"
+                onClick={closeSignup}
+                aria-label="Close sign up prompt"
+              >
+                ×
+              </button>
+              <h3 id="course-signup-title">Sign up to buy this course</h3>
+              <p className="modal-sub">
+                Continue with Google to buy “{course.title}”. After sign-up,
+                your checkout opens right here.
+              </p>
+
+              {inAppBrowser && (
+                <div className="inapp-notice compact" role="note">
+                  Google sign-up can be blocked inside Facebook or Instagram.
+                  Open this page in your browser, or{' '}
+                  <a
+                    href={getCourseInquiryUrl(course)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    buy on WhatsApp
+                  </a>
+                  .
+                </div>
+              )}
+
+              {signUpError && (
+                <p className="error-msg" role="alert">
+                  {signUpError}
+                </p>
+              )}
+
+              <button
+                type="button"
+                className={`google-btn${
+                  inAppBrowser ? ' buy-whatsapp-btn' : ''
+                }`}
+                onClick={
+                  inAppBrowser
+                    ? () => {
+                        window.location.href = getCourseInquiryUrl(course)
+                      }
+                    : handleSignup
+                }
+                disabled={!inAppBrowser && (authLoading || signingIn)}
+              >
+                {!inAppBrowser && <img src={GOOGLE_ICON_URL} alt="" />}
+                {inAppBrowser
+                  ? 'Buy on WhatsApp'
+                  : signingIn
+                    ? 'Opening Google…'
+                    : 'Continue with Google'}
+              </button>
+              <a
+                className="quick-signup-alt"
+                href={getCourseInquiryUrl(course)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Prefer WhatsApp? Buy this course on WhatsApp
+              </a>
+              <button
+                type="button"
+                className="quick-signup-dismiss"
+                onClick={closeSignup}
+              >
+                Maybe later
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {checkoutOpen &&
         createPortal(
