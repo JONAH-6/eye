@@ -19,5 +19,8 @@ export const CURRENCY_SYMBOL = '₦'
 // WhatsApp number for post-payment course access help
 export const WHATSAPP_NUMBER = '2347051851740'
 
+// Meta Pixel ID for Facebook/Instagram ad tracking. Leave empty to disable.
+export const META_PIXEL_ID = ''
+
 export const isAdminEmail = (email) =>
   ADMIN_EMAILS.map((e) => e.toLowerCase()).includes((email || '').toLowerCase())

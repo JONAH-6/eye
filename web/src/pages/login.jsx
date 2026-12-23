@@ -6,6 +6,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import PageTransition from '../components/PageTransition'
 import { PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
+import { isInAppBrowser } from '../lib/browser'
+import { getGeneralInquiryUrl } from '../lib/whatsapp'
 
 const clips = (folder, count = 5) =>
   Array.from(
@@ -73,7 +75,10 @@ const getSignUpErrorMessage = (error) => {
     case 'auth/cancelled-popup-request':
       return 'Google sign-up was cancelled. Tap the button to try again.'
     case 'auth/popup-blocked':
-      return 'Your browser blocked the Google window. Allow popups and try again.'
+      return 'Your browser blocked the Google window. Allow popups and try again, or use WhatsApp to buy.'
+    case 'auth/operation-not-supported-in-this-environment':
+    case 'auth/web-storage-unsupported':
+      return 'This browser blocks Google sign-up. Open the page in Chrome or Safari, or use WhatsApp to buy.'
     case 'auth/unauthorized-domain':
       return 'This site is not authorized for Google sign-in. Please contact support.'
     case 'auth/network-request-failed':
@@ -149,7 +154,16 @@ const LoopVideo = ({ src, label, onLearn }) => {
 }
 
 const Login = () => {
-  const { user, signInWithGoogle, loading, blockedMessage } = useAuth()
+  const {
+    user,
+    signInWithGoogle,
+    signInWithGoogleRedirect,
+    loading,
+    blockedMessage,
+    authError,
+    clearAuthError,
+  } = useAuth()
+  const [inAppBrowser] = useState(() => isInAppBrowser())
   const navigate = useNavigate()
   const location = useLocation()
   const [{ current: heroSlide, previous: previousHeroSlide }, setHeroSlide] =
@@ -167,6 +181,12 @@ const Login = () => {
   useEffect(() => {
     if (!loading && user) navigate(returnTo, { replace: true })
   }, [user, loading, navigate, returnTo])
+
+  useEffect(() => {
+    if (!authError) return
+    setSignUpError(getSignUpErrorMessage(authError))
+    clearAuthError()
+  }, [authError, clearAuthError])
 
   useEffect(() => {
     if (loading || user) {
@@ -205,11 +225,40 @@ const Login = () => {
       const result = await signInWithGoogle()
       if (result) setQuickSignupOpen(false)
     } catch (error) {
-      console.error('Google sign-up failed:', error?.code || 'unknown')
+      const code = error?.code || 'unknown'
+      console.error('Google sign-up failed:', code)
+
+      const canRedirect =
+        !inAppBrowser &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment')
+
+      if (canRedirect) {
+        try {
+          await signInWithGoogleRedirect()
+          return
+        } catch (redirectError) {
+          console.error(
+            'Google redirect sign-up failed:',
+            redirectError?.code || 'unknown'
+          )
+          setSignUpError(getSignUpErrorMessage(redirectError))
+          return
+        }
+      }
+
       setSignUpError(getSignUpErrorMessage(error))
     } finally {
       setSigningIn(false)
     }
+  }
+
+  const startOrWhatsApp = () => {
+    if (inAppBrowser) {
+      window.location.href = getGeneralInquiryUrl()
+      return
+    }
+    start()
   }
 
   useEffect(() => {
@@ -246,10 +295,10 @@ const Login = () => {
             <button
               type="button"
               className="welcome-start"
-              onClick={() => start()}
-              disabled={loading || signingIn}
+              onClick={startOrWhatsApp}
+              disabled={!inAppBrowser && (loading || signingIn)}
             >
-              Sign up
+              {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up'}
             </button>
           </div>
         </header>
@@ -336,18 +385,40 @@ const Login = () => {
                 </div>
               )}
 
+              {inAppBrowser && (
+                <div className="inapp-notice" role="note">
+                  <strong>Opened inside Facebook or Instagram?</strong>
+                  <span>
+                    Google sign-up can be blocked in this browser. Tap the
+                    menu and choose <strong>Open in browser</strong>, or{' '}
+                    <a
+                      href={getGeneralInquiryUrl()}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      buy on WhatsApp
+                    </a>
+                    .
+                  </span>
+                </div>
+              )}
+
               <div className="welcome-cta">
                 <button
                   type="button"
-                  className="google-btn welcome-google"
-                  onClick={() => start()}
-                  disabled={loading || signingIn}
+                  className={`google-btn welcome-google${
+                    inAppBrowser ? ' buy-whatsapp-btn' : ''
+                  }`}
+                  onClick={startOrWhatsApp}
+                  disabled={!inAppBrowser && (loading || signingIn)}
                 >
-                  <img
-                    src={GOOGLE_ICON_URL}
-                    alt=""
-                  />
-                  Sign up with Google
+                  {!inAppBrowser && (
+                    <img
+                      src={GOOGLE_ICON_URL}
+                      alt=""
+                    />
+                  )}
+                  {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up with Google'}
                 </button>
                 <a className="welcome-ghost" href="#showcase">
                   Browse the reels
@@ -384,7 +455,7 @@ const Login = () => {
                           key={src}
                           src={src}
                           label={category.title}
-                          onLearn={() => start()}
+                          onLearn={startOrWhatsApp}
                         />
                       ))}
                     </div>
@@ -400,15 +471,17 @@ const Login = () => {
               <p>Join {PLATFORM_NAME} and turn AI into your creative edge.</p>
               <button
                 type="button"
-                className="google-btn"
-                onClick={() => start()}
-                disabled={loading || signingIn}
+                className={`google-btn${inAppBrowser ? ' buy-whatsapp-btn' : ''}`}
+                onClick={startOrWhatsApp}
+                disabled={!inAppBrowser && (loading || signingIn)}
               >
-                <img
-                  src={GOOGLE_ICON_URL}
-                  alt=""
-                />
-                Sign up with Google
+                {!inAppBrowser && (
+                  <img
+                    src={GOOGLE_ICON_URL}
+                    alt=""
+                  />
+                )}
+                {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up with Google'}
               </button>
             </div>
 
@@ -447,8 +520,12 @@ const Login = () => {
 
               <nav className="welcome-footer-links" aria-label="Footer">
                 <a href="#showcase">Showcase</a>
-                <button type="button" onClick={() => start()} disabled={loading || signingIn}>
-                  Sign up
+                <button
+                  type="button"
+                  onClick={startOrWhatsApp}
+                  disabled={!inAppBrowser && (loading || signingIn)}
+                >
+                  {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up'}
                 </button>
               </nav>
             </div>
@@ -495,6 +572,21 @@ const Login = () => {
                 Continue with Google. No password to remember.
               </p>
 
+              {inAppBrowser && (
+                <div className="inapp-notice compact" role="note">
+                  Google sign-up can be blocked inside Facebook or Instagram.
+                  Open this page in your browser, or{' '}
+                  <a
+                    href={getGeneralInquiryUrl()}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    buy on WhatsApp
+                  </a>
+                  .
+                </div>
+              )}
+
               {blockedMessage && (
                 <p className="error-msg" role="alert">
                   {blockedMessage}
@@ -508,12 +600,16 @@ const Login = () => {
 
               <button
                 type="button"
-                className="google-btn"
-                onClick={() => start()}
-                disabled={loading || signingIn}
+                className={`google-btn${inAppBrowser ? ' buy-whatsapp-btn' : ''}`}
+                onClick={startOrWhatsApp}
+                disabled={!inAppBrowser && (loading || signingIn)}
               >
-                <img src={GOOGLE_ICON_URL} alt="" />
-                {signingIn ? 'Opening Google…' : 'Continue with Google'}
+                {!inAppBrowser && <img src={GOOGLE_ICON_URL} alt="" />}
+                {inAppBrowser
+                  ? 'Buy on WhatsApp'
+                  : signingIn
+                    ? 'Opening Google…'
+                    : 'Continue with Google'}
               </button>
               <button
                 type="button"

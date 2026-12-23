@@ -2,6 +2,7 @@ import { hydrateRoot, createRoot } from 'react-dom/client'
 
 import App from './App'
 import Routes from './Routes'
+import { initMetaPixel } from './lib/tracking'
 
 /**
  * When `#redwood-app` isn't empty then it's very likely that you're using
@@ -9,6 +10,8 @@ import Routes from './Routes'
  * rather than replacing it.
  * https://react.dev/reference/react-dom/client/hydrateRoot
  */
+initMetaPixel()
+
 const redwoodAppElement = document.getElementById('redwood-app')
 
 if (!redwoodAppElement) {

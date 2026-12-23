@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes as RouterRoutes } from 'react-router-dom'
 
 import AdminLayout from './components/AdminLayout'
+import RouteTracker from './components/RouteTracker'
 import { AuthProvider } from './context/authcontext'
 import AdminHelp from './pages/admin/help'
 import AdminOrders from './pages/admin/orders'
@@ -17,6 +18,7 @@ import NotFoundPage from './pages/NotFoundPage/NotFoundPage'
 const Routes = () => (
   <AuthProvider>
     <BrowserRouter>
+      <RouteTracker />
       <RouterRoutes>
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<Marketplace />} />

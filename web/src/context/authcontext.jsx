@@ -1,9 +1,18 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import {
   GoogleAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth'
 import {
@@ -16,6 +25,7 @@ import {
 
 import { isAdminEmail } from '../config'
 import { auth, db } from '../firebase'
+import { trackMetaEvent } from '../lib/tracking'
 
 const AuthContext = createContext(null)
 
@@ -28,6 +38,7 @@ export const AuthProvider = ({ children }) => {
   const [profile, setProfile] = useState(null) // { isBlocked, displayName, ... }
   const [loading, setLoading] = useState(true)
   const [blockedMessage, setBlockedMessage] = useState('')
+  const [authError, setAuthError] = useState(null)
   const profileUnsubRef = useRef(null)
   const heartbeatRef = useRef(null)
   const activeUidRef = useRef(null)
@@ -38,6 +49,11 @@ export const AuthProvider = ({ children }) => {
   // IMPORTANT: flip `loading` off as soon as auth is known. The Firestore
   // profile load happens in the background so it never blocks the UI.
   useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      console.error('Google redirect sign-up failed:', error?.code || 'unknown')
+      setAuthError(error)
+    })
+
     const stopHeartbeat = () => {
       if (heartbeatRef.current) {
         clearInterval(heartbeatRef.current)
@@ -163,6 +179,10 @@ export const AuthProvider = ({ children }) => {
           }
 
           await setDoc(ref, next, { merge: true })
+
+          if (!data || !data.joinedAt) {
+            trackMetaEvent('CompleteRegistration', { status: true })
+          }
         } catch (error) {
           console.error('Failed to save user profile:', error)
           // Auth still works even if Firestore is unavailable; the heartbeat
@@ -201,6 +221,7 @@ export const AuthProvider = ({ children }) => {
 
   const signInWithGoogle = async () => {
     setBlockedMessage('')
+    setAuthError(null)
     const provider = new GoogleAuthProvider()
     const credential = await signInWithPopup(auth, provider)
     const account = credential.user
@@ -242,6 +263,15 @@ export const AuthProvider = ({ children }) => {
     return credential
   }
 
+  const signInWithGoogleRedirect = async () => {
+    setBlockedMessage('')
+    setAuthError(null)
+    const provider = new GoogleAuthProvider()
+    await signInWithRedirect(auth, provider)
+  }
+
+  const clearAuthError = useCallback(() => setAuthError(null), [])
+
   const logout = async () => {
     const uid = user?.uid
     if (uid) {
@@ -266,7 +296,10 @@ export const AuthProvider = ({ children }) => {
         loading,
         isAdmin,
         blockedMessage,
+        authError,
+        clearAuthError,
         signInWithGoogle,
+        signInWithGoogleRedirect,
         logout,
       }}
     >

@@ -19,3 +19,24 @@ export const getCourseAccessMessage = (course, reference) => {
 
 export const getCourseAccessUrl = (course, reference) =>
   getWhatsAppUrl(getCourseAccessMessage(course, reference))
+
+export const getCourseInquiryMessage = (course) => {
+  const title = course?.title || 'course'
+  const lines = [
+    `Hi, I want to buy "${title}" on ${PLATFORM_NAME}. How can I pay?`,
+  ]
+
+  if (typeof window !== 'undefined' && course?.id) {
+    lines.push(`Course link: ${window.location.origin}/course/${course.id}`)
+  }
+
+  return lines.join('\n')
+}
+
+export const getCourseInquiryUrl = (course) =>
+  getWhatsAppUrl(getCourseInquiryMessage(course))
+
+export const getGeneralInquiryUrl = () =>
+  getWhatsAppUrl(
+    `Hi, I want to buy a course on ${PLATFORM_NAME}. How can I pay?`
+  )

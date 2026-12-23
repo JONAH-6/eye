@@ -12,7 +12,9 @@ import PaymentSuccess from '../components/PaymentSuccess'
 import { CURRENCY_SYMBOL, PLATFORM_NAME } from '../config'
 import { useAuth } from '../context/authcontext'
 import { db } from '../firebase'
+import { isInAppBrowser } from '../lib/browser'
 import { payForCourse, preloadPaystack } from '../lib/paystack'
+import { getCourseInquiryUrl } from '../lib/whatsapp'
 
 const formatPrice = (value) => {
   const n = Number(value) || 0
@@ -34,6 +36,7 @@ const Course = () => {
   const [paid, setPaid] = useState(false)
   const [paymentRef, setPaymentRef] = useState('')
   const [activeImage, setActiveImage] = useState(0)
+  const [inAppBrowser] = useState(() => isInAppBrowser())
 
   useEffect(() => {
     if (user?.email) setEmail((prev) => prev || user.email)
@@ -251,6 +254,23 @@ const Course = () => {
           <h1>{course.title}</h1>
           <p className="course-detail-price">{formatPrice(course.price)}</p>
           <p className="course-detail-desc">{course.description}</p>
+
+          {inAppBrowser && (
+            <div className="inapp-notice compact" role="note">
+              <strong>Opened inside Facebook or Instagram?</strong>
+              <span>
+                Google sign-up can be blocked in this browser.{' '}
+                <a
+                  href={getCourseInquiryUrl(course)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Buy on WhatsApp
+                </a>{' '}
+                or open this page in your browser.
+              </span>
+            </div>
+          )}
         </div>
       </main>
       </div>
@@ -264,14 +284,24 @@ const Course = () => {
             </span>
             <span className="course-buy-bar-note">One-time payment</span>
           </div>
-          <button
-            type="button"
-            className="buy-btn"
-            onClick={openCheckout}
-            disabled={authLoading}
-          >
-            {user ? 'Buy this course' : 'Sign up to buy'}
-          </button>
+          <div className="course-buy-actions">
+            <a
+              className="buy-whatsapp-btn"
+              href={getCourseInquiryUrl(course)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Buy on WhatsApp
+            </a>
+            <button
+              type="button"
+              className="buy-btn"
+              onClick={openCheckout}
+              disabled={authLoading}
+            >
+              {user ? 'Buy this course' : 'Sign up to buy'}
+            </button>
+          </div>
         </div>
       )}
 

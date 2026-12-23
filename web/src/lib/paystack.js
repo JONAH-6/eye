@@ -9,6 +9,7 @@ import {
 
 import { CURRENCY, PAYSTACK_PUBLIC_KEY } from '../config'
 import { db } from '../firebase'
+import { trackMetaEvent } from './tracking'
 
 export const isPaymentConfigured = () => !!PAYSTACK_PUBLIC_KEY
 
@@ -128,6 +129,15 @@ export const payForCourse = async ({
   }
 
   let finished = false
+  const trackingPayload = {
+    value: Number(course.price),
+    currency: CURRENCY,
+    content_name: course.title,
+    content_ids: [course.id],
+    content_type: 'product',
+  }
+
+  trackMetaEvent('InitiateCheckout', trackingPayload)
 
   try {
     const PaystackPop = window.PaystackPop || (await loadPaystack())
@@ -149,6 +159,7 @@ export const payForCourse = async ({
       },
       callback: (response) => {
         finished = true
+        trackMetaEvent('Purchase', trackingPayload)
         saveOrder({ course, user, reference: response.reference })
           .catch((error) => {
             console.error('Could not save order:', error)

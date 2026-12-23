@@ -5705,3 +5705,91 @@ img {
 .login-auth-error {
   margin-top: 12px;
 }
+
+/* ---------- In-app browser / WhatsApp purchase fallback ---------- */
+.inapp-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 520px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--cream);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.inapp-notice strong {
+  color: var(--gold);
+}
+
+.inapp-notice a {
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.inapp-notice.compact {
+  margin-top: 14px;
+  border-color: var(--line);
+  background: var(--cream);
+  color: var(--ink-2);
+}
+
+.inapp-notice.compact strong {
+  color: var(--ink);
+}
+
+.course-buy-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.buy-whatsapp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(11, 46, 26, 0.12);
+  background: #25d366;
+  color: #0b2e1a;
+  box-shadow: 0 12px 24px -12px rgba(37, 211, 102, 0.65);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.buy-whatsapp-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+}
+
+@media (max-width: 560px) {
+  .course-detail {
+    padding-bottom: 150px;
+  }
+
+  .course-buy-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .course-buy-actions {
+    width: 100%;
+  }
+
+  .course-buy-actions .buy-btn,
+  .buy-whatsapp-btn {
+    flex: 1;
+    padding: 13px 12px;
+    font-size: 13px;
+  }
+}
