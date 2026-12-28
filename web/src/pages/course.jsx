@@ -29,6 +29,13 @@ const formatPrice = (value) => {
   return `${CURRENCY_SYMBOL}${n.toLocaleString()}`
 }
 
+const formatCourseDescription = (value) =>
+  String(value || '')
+    .replace(/[^\n]*whatsapp[^\n]*(?:\+?\d[\d\s()-]{7,})[^\n]*/gi, '')
+    .replace(/[^\n]*\+234[\d\s()-]{8,}[^\n]*/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
 const Course = () => {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -361,7 +368,9 @@ const Course = () => {
           </p>
           <h1>{course.title}</h1>
           <p className="course-detail-price">{formatPrice(course.price)}</p>
-          <p className="course-detail-desc">{course.description}</p>
+          <p className="course-detail-desc">
+            {formatCourseDescription(course.description)}
+          </p>
 
           {inAppBrowser && (
             <div className="inapp-notice compact" role="note">
@@ -373,7 +382,7 @@ const Course = () => {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Buy on WhatsApp
+                  Join WhatsApp group
                 </a>{' '}
                 or open this page in your browser.
               </span>
@@ -399,7 +408,7 @@ const Course = () => {
               target="_blank"
               rel="noreferrer"
             >
-              Buy on WhatsApp
+              Join WhatsApp group
             </a>
             <button
               type="button"
@@ -450,7 +459,7 @@ const Course = () => {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    buy on WhatsApp
+                    join our WhatsApp group
                   </a>
                   .
                 </div>
@@ -478,7 +487,7 @@ const Course = () => {
               >
                 {!inAppBrowser && <img src={GOOGLE_ICON_URL} alt="" />}
                 {inAppBrowser
-                  ? 'Buy on WhatsApp'
+                  ? 'Join WhatsApp group'
                   : signingIn
                     ? 'Opening Google…'
                     : 'Continue with Google'}
@@ -489,7 +498,7 @@ const Course = () => {
                 target="_blank"
                 rel="noreferrer"
               >
-                Prefer WhatsApp? Buy this course on WhatsApp
+                Prefer WhatsApp? Join our WhatsApp group to buy
               </a>
               <button
                 type="button"

@@ -16,8 +16,9 @@ export const PAYSTACK_PUBLIC_KEY =
 export const CURRENCY = 'NGN'
 export const CURRENCY_SYMBOL = '₦'
 
-// WhatsApp number for post-payment course access help
-export const WHATSAPP_NUMBER = '2347051851740'
+// WhatsApp group for course inquiries and buyer access
+export const WHATSAPP_GROUP_URL =
+  'https://chat.whatsapp.com/LEo19mO5N1VCq27dQWanLI'
 
 // Meta Pixel ID for Facebook/Instagram ad tracking. Leave empty to disable.
 export const META_PIXEL_ID = ''

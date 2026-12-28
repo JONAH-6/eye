@@ -60,7 +60,7 @@ const PaymentSuccess = ({ course, reference, onBackHome }) => {
         <p className="success-course">{course.title}</p>
         <p className="success-copy">
           Your payment was received and the course is now in your History. Tap
-          WhatsApp to get access.
+          WhatsApp to join the course group and get access.
         </p>
 
         <div className="success-actions">
@@ -71,7 +71,7 @@ const PaymentSuccess = ({ course, reference, onBackHome }) => {
             rel="noreferrer"
           >
             <WhatsAppIcon />
-            WhatsApp
+            WhatsApp group
           </a>
           <button
             type="button"

@@ -278,7 +278,7 @@ const Login = () => {
               onClick={startOrWhatsApp}
               disabled={!inAppBrowser && (loading || signingIn)}
             >
-              {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up'}
+              {inAppBrowser ? 'Join WhatsApp group' : 'Sign up'}
             </button>
           </div>
         </header>
@@ -376,7 +376,7 @@ const Login = () => {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      buy on WhatsApp
+                      join our WhatsApp group
                     </a>
                     .
                   </span>
@@ -398,7 +398,7 @@ const Login = () => {
                       alt=""
                     />
                   )}
-                  {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up with Google'}
+                  {inAppBrowser ? 'Join WhatsApp group' : 'Sign up with Google'}
                 </button>
                 <a className="welcome-ghost" href="#showcase">
                   Browse the reels
@@ -461,7 +461,7 @@ const Login = () => {
                     alt=""
                   />
                 )}
-                {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up with Google'}
+                {inAppBrowser ? 'Join WhatsApp group' : 'Sign up with Google'}
               </button>
             </div>
 
@@ -505,7 +505,7 @@ const Login = () => {
                   onClick={startOrWhatsApp}
                   disabled={!inAppBrowser && (loading || signingIn)}
                 >
-                  {inAppBrowser ? 'Buy on WhatsApp' : 'Sign up'}
+                  {inAppBrowser ? 'Join WhatsApp group' : 'Sign up'}
                 </button>
               </nav>
             </div>
@@ -561,7 +561,7 @@ const Login = () => {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    buy on WhatsApp
+                    join our WhatsApp group
                   </a>
                   .
                 </div>
@@ -586,7 +586,7 @@ const Login = () => {
               >
                 {!inAppBrowser && <img src={GOOGLE_ICON_URL} alt="" />}
                 {inAppBrowser
-                  ? 'Buy on WhatsApp'
+                  ? 'Join WhatsApp group'
                   : signingIn
                     ? 'Opening Google…'
                     : 'Continue with Google'}
