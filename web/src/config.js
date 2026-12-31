@@ -10,7 +10,7 @@ export const ADMIN_EMAILS = ['maziemeka6@gmail.com']
 // Paystack public key for course checkout. Public keys are safe in the browser.
 // The secret key must never be placed in this file or any client-side code.
 export const PAYSTACK_PUBLIC_KEY =
-  'pk_live_1868667df0704f583055b189f21c85769a6ddebd'
+  'pk_live_1ed0e641323d7a1cdfa10e68b72acafc13284b58'
 
 // Currency used for prices / Paystack
 export const CURRENCY = 'NGN'
